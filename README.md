@@ -2,7 +2,7 @@
 
 Ein Taktik-Duell am Handy: drei Bahnen, aufblasbare Badetiere, 90 Sekunden. Wer mehr davon an den anderen Beckenrand bringt, gewinnt. Der Gegner passt sich dir an, die Abzeichen nicht.
 
-Spielen: https://skavos.github.io/beckenrand/ (im Browser-Menü „Zum Startbildschirm hinzufügen“, läuft dann auch offline)
+Spielen: https://skavos.github.io/Beckenrand/ (im Browser-Menü „Zum Startbildschirm hinzufügen“, läuft dann auch offline)
 
 ## So geht es
 - Unten ein Tier antippen, dann eine Bahn. Oder das Tier auf die Bahn ziehen.
