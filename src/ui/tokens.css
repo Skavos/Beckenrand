@@ -1,0 +1,85 @@
+/*
+ * Terrace, water, sign. Every pair that carries text is checked in tests/contrast.test.ts.
+ * Yellow is mine: my toys, my points, my choice, my next step. Raspberry is the other side. Pale turquoise is puste.
+ * Blue signs lead somewhere, white paper is news. The table in docs/GESTALTUNG.md says what everything means.
+ */
+:root {
+  color-scheme: light dark;
+  /* The only sizes of letters. Each step is clearly bigger than the one before. */
+  --f-small: .94rem;
+  --f-text: 1.04rem;
+  --f-head: 1.25rem;
+  --f-board: 1.7rem;
+  --f-title: 2.15rem;
+  --f-score: 2.75rem;
+  --f-huge: 5.6rem;
+  --f-go: clamp(1.45rem, 6.9vw, 1.7rem);
+  --f-logo: clamp(1.9rem, 10.4vw, 2.75rem);
+  --ink: #0b2b38;
+  --text: #0b2b38;
+  --tile: #f3c5ae;
+  --grout: #e8b49b;
+  --rim: #fff7ea;
+  --rim-shade: #c78a72;
+  --water: #19aabd;
+  --shallow: #3dbccb;
+  --mark: #0f8ba0;
+  --deep: #0c7589;
+  --rope: #ffffff;
+  --float-a: #ffffff;
+  --float-b: #1d5fa8;
+  --line-a: rgba(226, 251, 253, .42);
+  --line-b: rgba(120, 222, 233, .5);
+  --board: #12242c;
+  --groove: #0b181e;
+  --letter: #fdfcf4;
+  --letter-soft: #c5d3d6;
+  --frame: #dfe5e4;
+  --frame-shade: #93a3a6;
+  --me: #ffc41f;
+  --me-hi: #ffe590;
+  --me-lo: #e58a00;
+  --me-ink: #3a2100;
+  --foe: #f4517c;
+  --foe-hi: #ff8fab;
+  --puste: #dff8fb;
+  --slip: #fffdf6;
+  --sign: #124f8c;
+  --sign-text: #ffffff;
+  --plate: #fffdf6;
+  --plate-ink: #0b2b38;
+  --plate-soft: #38525c;
+  --towel: #fffaf0;
+  --towel-ink: #0b2b38;
+  --stripe: #2a7fc4;
+  --patch-off: #e2b49e;
+  --patch-line: #9c6a55;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f3ecff;
+    --tile: #1c1730;
+    --grout: #292143;
+    --rim: #8d97b8;
+    --rim-shade: #0d0a19;
+    --water: #0a6c93;
+    --shallow: #1385ab;
+    --mark: #07506f;
+    --deep: #04324b;
+    --rope: #a9c3da;
+    --float-a: #dfe9fa;
+    --float-b: #17386b;
+    --line-a: rgba(120, 214, 245, .42);
+    --line-b: rgba(60, 160, 205, .5);
+    --frame: #6d7690;
+    --frame-shade: #3c4460;
+    --sign: #1d5a9c;
+    --plate: #2a2247;
+    --plate-ink: #f6f1ff;
+    --plate-soft: #cfc6e8;
+    --towel: #e9e4f2;
+    --stripe: #2568a8;
+    --patch-off: #2a2247;
+    --patch-line: #7d70a8;
+  }
+}
