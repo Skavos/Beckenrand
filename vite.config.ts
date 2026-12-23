@@ -38,6 +38,7 @@ export default defineConfig(({ mode }) => {
           runtimeCaching: [{ urlPattern: /\/songs\/[a-z-]+\.ogg$/, handler: 'CacheFirst', options: { cacheName: 'beckenrand-songs' } }] },
       }),
     ],
-    test: { include: ['tests/**/*.test.ts'], environment: 'node' },
+    // Whole duels are played through, which takes longer on GitHub's machines.
+    test: { include: ['tests/**/*.test.ts'], environment: 'node', testTimeout: 60_000 },
   };
 });
