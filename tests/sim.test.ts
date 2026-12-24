@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { rng } from '../src/core/rng.ts';
+import { Thought, known } from '../src/core/brain.ts';
+import { mindOf } from '../src/core/rating.ts';
+import { rng, shuffle } from '../src/core/rng.ts';
 import { ENDSPURT, FINDS, HAND, LENGTH, MAX_PUSTE, OVERTIME, TICK, clone, play, result, start, step, type Event, type FindKind, type Side, type State } from '../src/core/sim.ts';
-import { ORDER, UNITS, type Kind } from '../src/core/units.ts';
+import { ORDER, PREY, UNITS, type Kind } from '../src/core/units.ts';
 import { match } from './helpers.ts';
 
 const full = (s: State): void => { s.puste = [10, 10]; };
@@ -104,7 +106,7 @@ describe('every toy does what its line says', () => {
     expect(new Set(ev.flatMap((e) => (e.e === 'hit' && e.from.k === 'kugelfisch' ? [e.to.id] : []))).size).toBeGreaterThan(1);
   });
   it('Hai: hardest bite, slowest bite', () => {
-    const biters = ORDER.filter((k) => UNITS[k].dmg && UNITS[k].speed);
+    const biters = ORDER.filter((k) => UNITS[k].dmg && UNITS[k].speed && UNITS[k].range < 10);
     expect(UNITS.hai.dmg).toBe(Math.max(...biters.map((k) => UNITS[k].dmg)));
     expect(UNITS.hai.cd).toBe(Math.max(...biters.map((k) => UNITS[k].cd)));
   });
@@ -112,11 +114,11 @@ describe('every toy does what its line says', () => {
     const swim = ORDER.filter((k) => UNITS[k].speed), t = swim.map((k) => time(0, k));
     expect(swim[t.indexOf(Math.min(...t))]).toBe('schwertfisch');
     expect(swim[t.indexOf(Math.max(...t))]).toBe('schildkroete');
-    expect(UNITS.schildkroete.hp).toBe(Math.max(...ORDER.map((k) => UNITS[k].hp)));
+    expect(UNITS.schildkroete.hp).toBe(Math.max(...swim.filter((k) => k !== 'wal').map((k) => UNITS[k].hp)));
   });
   it('Krake: reaches furthest', () => { expect(UNITS.krake.range).toBe(Math.max(...ORDER.map((k) => UNITS[k].range))); });
-  it('Luftmatratze: holds up everybody but the dolphin for a while', () => {
-    for (const k of ORDER.filter((x) => UNITS[x].pts && x !== 'delfin')) {
+  it('Luftmatratze: holds up everybody for a while, but for dolphin, frog and the sword that bursts it', () => {
+    for (const k of ORDER.filter((x) => UNITS[x].pts && !['delfin', 'frosch', 'schwertfisch'].includes(x))) {
       const s = start([], []); put(s, 0, 'luftmatratze'); put(s, 1, k);
       while (!s.score[1]) { s.puste = [0, 0]; step(s, TICK); }
       expect(s.t - time(1, k), k).toBeGreaterThan(4);
@@ -159,6 +161,29 @@ describe('every toy does what its line says', () => {
   });
 });
 
+describe('the later toys do what their line says', () => {
+  it('Robbe: pushes back whom she hits, but not an air bed', () => {
+    const s = start([], []); put(s, 1, 'schildkroete'); put(s, 0, 'robbe'); let back = 0;
+    while (s.t < 40 && !back) { const was = on(s, 'schildkroete', 1)[0]!.p; step(s, TICK); back = Math.max(0, on(s, 'schildkroete', 1)[0]!.p - was); }
+    expect(back).toBeGreaterThan(1);
+    const m = start([], []); put(m, 1, 'luftmatratze'); put(m, 0, 'robbe'); while (m.t < 14) { step(m, TICK); for (const o of on(m, 'luftmatratze', 1)) expect(o.p).toBe(76); }
+  });
+  it('Frosch: gets out of the way once, to the lane where less is waiting', () => {
+    const s = start([], []); put(s, 1, 'schildkroete', 1); put(s, 1, 'schildkroete', 0); put(s, 0, 'frosch', 1); const ev: Event[] = [];
+    while (on(s, 'frosch', 0).length && s.t < 40) { s.puste = [0, 0]; step(s, TICK, ev); }
+    expect(ev.filter((e) => e.e === 'jump').map((e) => (e.e === 'jump' ? e.toy.l : -1))).toEqual([2]); expect(s.score[0]).toBe(1);
+  });
+  it('Pelikan: swallows with one bite those his line names, and nobody else', () => {
+    for (const k of ORDER.filter((x) => UNITS[x].pts)) {
+      const s = start([], []); put(s, 1, k); put(s, 0, 'pelikan'); const ev: Event[] = [];
+      while (!ev.some((e) => e.e === 'hit' && e.from.k === 'pelikan') && s.t < 40 && !s.score[0]) step(s, TICK, ev);
+      const first = ev.find((e) => e.e === 'hit' && e.from.k === 'pelikan');
+      if (first?.e === 'hit') expect(first.to.hp <= 0, k).toBe(PREY.pelikan!.includes(k));
+    }
+  });
+  it('Wal: brings the most and costs the most', () => { for (const k of ORDER) if (k !== 'wal') { expect(UNITS.wal.pts).toBeGreaterThan(UNITS[k].pts * UNITS[k].count); expect(UNITS.wal.cost).toBeGreaterThan(UNITS[k].cost); } });
+});
+
 describe('what drifts into the pool', () => {
   const pool = (k: FindKind): State => start([], [], 1, [{ k, l: 1, p: 50, t: 0, ready: 0, end: 40 }]);
   it('goes to whoever is there first, for either side', () => {
@@ -177,5 +202,25 @@ describe('what drifts into the pool', () => {
     for (let i = 0; i < 20; i++) step(s, TICK);
     const way = (side: Side, l: number): number => { const o = s.toys.find((x) => x.s === side && x.l === l)!; return side ? 100 - o.p : o.p; };
     for (const side of [0, 1] as const) expect(way(side, 1)).toBeLessThan(way(side, 0) - 5);
+  });
+});
+
+describe('the other side is fair', () => {
+  it('decides the same whatever the player holds, as long as it was not shown', () => {
+    for (let seed = 1; seed < 30; seed++) {
+      const r = rng(seed), { s } = match(seed, 5, 5);
+      const at = start([...s.cards[0]], [...s.cards[1]]);
+      at.t = 20 + seed; at.puste = [6, 7];
+      play(at, 1, 0, seed % 3); for (let i = 0; i < 30; i++) step(at, 0.1);
+      const other = clone(at); other.cards[0] = shuffle(r, ORDER.filter((k) => !at.cards[0].includes(k))).slice(0, 6);
+      const mind = { ...mindOf(8), noise: 0 }, think = (x: State): unknown => { const t = new Thought(x, 1, mind); while (!t.work()); return t.choose(() => 0); };
+      expect(think(other)).toEqual(think(at));
+    }
+  });
+  it('reckons with what was sent, but not with what cannot be back in the hand yet', () => {
+    const s = start(['enten', 'hai', 'krake', 'schwertfisch', 'kugelfisch', 'schildkroete'], ORDER.slice(0, 6)); s.puste = [10, 10];
+    expect(known(s, 0)).toEqual([]);
+    play(s, 0, 0, 0); expect(known(s, 0)).toEqual([]);
+    s.puste = [10, 10]; play(s, 0, 1, 0); play(s, 0, 2, 1); expect(known(s, 0)).toEqual(['enten']);
   });
 });

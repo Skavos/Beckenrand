@@ -3,7 +3,9 @@ import { HAND, LANES, LENGTH, MAX_PUSTE, canPlay, clone, play, step, type Side, 
 import { UNITS, type Kind } from './units.ts';
 
 /**
- * The computer player. It obeys the same rules as the player: same puste, same cards, no hidden help.
+ * The computer player. It obeys the same rules as the player: same puste, no hidden help. And it knows only what
+ * somebody attentive at the other edge would know: the pool, the puste of both sides (anyone can count along, and the
+ * player sees his as well), and the toys that were already sent in this duel. Never the cards in the player's hand.
  * It tries every possible move in a copy of the pool, watches what would happen, and takes the best one.
  * Strength comes only from how carefully it looks and how quickly it reacts.
  */
@@ -87,6 +89,24 @@ export function moves(s: State, side: Side): Move[] {
   return out;
 }
 
+/**
+ * The toys of `side` the other one has to reckon with: those it has seen in this duel. What went in last is not back
+ * in the hand yet, everybody knows the order of the cards.
+ */
+export function known(s: State, side: Side): Kind[] {
+  const sent = s.plays.filter((p) => p.s === side).map((p) => p.k), away = s.cards[side].length - HAND;
+  return [...new Set(sent)].filter((k) => away <= 0 || !sent.slice(-away).includes(k));
+}
+/** What the other side might do now with these toys. Doing nothing is always one of the answers. */
+export function answers(s: State, side: Side, kinds: Kind[]): { k: Kind | null; lane: number }[] {
+  const out: { k: Kind | null; lane: number }[] = [{ k: null, lane: 0 }];
+  for (const k of kinds) if (UNITS[k].cost <= s.puste[side]) for (let lane = 0; lane < LANES; lane++) {
+    if (k === 'welle' && !s.toys.some((o) => o.s !== side && o.l === lane)) continue;
+    out.push({ k, lane });
+  }
+  return out;
+}
+
 export function tryMove(s: State, side: Side, m: Move, ahead: number, style?: Style): number {
   const c = clone(s, true);
   if (m.slot >= 0) play(c, side, m.slot, m.lane);
@@ -101,15 +121,17 @@ export class Thought {
   private top: number[] | null = null;
   private j = 0;
   private after: State | null = null;
-  private answers: Move[] = [];
+  private answers: { k: Kind | null; lane: number }[] = [];
   private worst = 0;
   private readonly s: State;
   private readonly side: Side;
   private readonly mind: Mind;
   /** Taken off every card nobody forced it to play. Negative = it cannot wait to. */
   private readonly gate: number;
+  private readonly expects: Kind[];
   constructor(s: State, side: Side, mind: Mind, gate = 0) {
     this.gate = gate;
+    this.expects = known(s, (1 - side) as Side);
     this.s = clone(s, true);
     this.side = side;
     this.mind = mind;
@@ -149,13 +171,13 @@ export class Thought {
       const m = list[k]!;
       if (m.slot >= 0) play(c, side, m.slot, m.lane);
       this.after = run(c, 0.7);
-      this.answers = moves(c, foe);
+      this.answers = answers(c, foe, this.expects);
       this.worst = 1e9;
     }
     // The answer: whatever hurts most. Waiting is one of the answers too.
     const a = this.answers.pop()!;
     const d = clone(this.after, true);
-    if (a.slot >= 0) play(d, foe, a.slot, a.lane);
+    if (a.k) { d.cards[foe] = [a.k]; play(d, foe, 0, a.lane); }
     this.worst = Math.min(this.worst, value(run(d, mind.ahead - 0.7), side, mind));
     if (this.answers.length) return false;
     this.after = null;
@@ -194,6 +216,9 @@ export class Pilot {
     this.r = r;
     this.wake = wake + r() * mind.every;
   }
+
+  /** Starts in the middle of a duel instead of at its beginning. */
+  sleep(t: number): void { this.wake += t; }
 
   private blur = (key: string): number => {
     let v = this.blurs.get(key);

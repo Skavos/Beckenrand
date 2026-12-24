@@ -11,7 +11,8 @@ const N = ORDER.length;
 const LOAD = N, RIVAL = N + 1;
 
 export const freshSkills = (): Skills => ({
-  w: [...ORDER.map(() => 0.9), -0.35, -0.7],
+  // Somebody new fends off a good half. Measured with `tools/skills.ts`, a brighter guess was wrong for beginners.
+  w: [...ORDER.map(() => 0.5), -0.35, -0.7],
   v: [...ORDER.map(() => 0.8), 0.08, 0.06],
   n: ORDER.map(() => 0),
 });

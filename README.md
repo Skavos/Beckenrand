@@ -1,6 +1,6 @@
 # Beckenrand
 
-Ein Taktik-Duell am Handy: drei Bahnen, aufblasbare Badetiere, 90 Sekunden. Wer mehr davon an den anderen Beckenrand bringt, gewinnt. Der Gegner passt sich dir an, die Abzeichen nicht.
+Ein Taktik-Duell am Handy: drei Bahnen, 16 Tiere, 90 Sekunden. Wer mehr davon an den anderen Beckenrand bringt, gewinnt. Der Gegner passt sich dir an, die Abzeichen nicht.
 
 Spielen: https://skavos.github.io/Beckenrand/ (im Browser-Menü „Zum Startbildschirm hinzufügen“, läuft dann auch offline)
 
@@ -8,12 +8,13 @@ Spielen: https://skavos.github.io/Beckenrand/ (im Browser-Menü „Zum Startbild
 - Unten ein Tier antippen, dann eine Bahn. Oder das Tier auf die Bahn ziehen.
 - Jedes Tier kostet Puste. Sie kommt von selbst nach, ab Sekunde 60 doppelt so schnell.
 - Alles, was am anderen Beckenrand ankommt, bringt Punkte. Bei Gleichstand gewinnt der nächste Punkt.
-- Nach und nach kommen acht weitere Tiere dazu.
+- Größere Tiere kosten mehr und halten kleinere auf. Ein paar Kleine schaffen Große: Vier Enten sind zu viele für einen Hai, und am Schwertfisch platzt der Kugelfisch.
+- Mit vier Tieren geht es los, zwölf weitere kommen nach und nach dazu.
 
 ## Was dahintersteckt
-- **Der Gegner denkt wirklich:** Er probiert jeden Zug in einer Kopie des Beckens aus. Schwächere Gegner schauen seltener und ungenauer hin. Regeln, Karten und Puste sind dieselben wie bei dir. Hat er mehr oder weniger Puste, steht es dabei.
+- **Der Gegner denkt wirklich:** Er probiert jeden Zug in einer Kopie des Beckens aus. Schwächere Gegner schauen seltener und ungenauer hin. Regeln und Puste sind dieselben wie bei dir. Er sieht nur, was du auch sehen würdest: das Becken, die Puste und die Tiere, die du schon geschickt hast. Hat er mehr oder weniger Puste, steht es dabei.
 - **Drei kleine lernende Modelle,** alle auf dem Gerät: Deine Stärke, was du bei jedem Tier aufhältst, und dein Schatten, der sich deine Spielweise abschaut. Gegen den kannst du später antreten.
-- **Nichts wird behauptet:** Wer wen aufhält und jeder Rat nach dem Duell wird durchgespielt, nicht geraten.
+- **Ein Rückblick, der stimmt:** Nach dem Duell spielt das Handy jede deiner Entscheidungen noch einmal weiter, mit deinem Zug und mit anderen. Es nennt die Stelle, an der am meisten drin war, und eine, die gut war. Ab dort kannst du es selbst nochmal probieren.
 
 Gründe und Quellen: [`docs/GRUNDLAGEN.md`](docs/GRUNDLAGEN.md)
 
@@ -43,6 +44,9 @@ Messwerkzeuge in `tools/`, alle mit `node tools/<name>.ts`:
 | `people` | Sechs erfundene Leute spielen über Wochen: Wird es zu schwer, zu leicht, zu eintönig? |
 | `look.mjs` | Wörter, Größen und Abstände je Seite, und was im Duell ins Auge fällt |
 | `shadow` | Spielt der Schatten so gut wie sein Vorbild? |
+| `entry` | Wie schnell findet jemand Neues passende Gegner? |
+| `skills` | Stimmt „7 von 10“ auf der Seite Fortschritt? |
+| `habits` | Kommt man mit sturen Tricks durch, und welche Fähigkeit bringt am meisten? |
 
 ## Fremdes
-Musik, alle CC0 (gemeinfrei): „Favorite“ und „Chronos“ von Alexander Nakarada, „3 am West End“ von statusq (FreePD). Schriften: Bagel Fat One und Sofia Sans (OFL). Alles andere ist in diesem Repo gezeichnet und erzeugt.
+Musik, alle CC0 (gemeinfrei): „Favorite“ und „Chronos“ von Alexander Nakarada, „3 am West End“ von statusq (FreePD). Schriften: Sofia Sans und Sofia Sans Extra Condensed (OFL), die großen Linienbuchstaben sind eigene. Alles andere ist in diesem Repo gezeichnet und erzeugt.

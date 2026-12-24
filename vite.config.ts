@@ -29,8 +29,8 @@ export default defineConfig(({ mode }) => {
         injectRegister: false,
         includeAssets: ['apple-touch-icon.png'],
         manifest: {
-          id: base, name: 'Beckenrand', short_name: 'Beckenrand', description: 'Taktik-Duell mit Badetieren, das sich dir anpasst.', lang: 'de',
-          start_url: base, scope: base, display: 'standalone', orientation: 'portrait', background_color: '#19aabd', theme_color: '#19aabd',
+          id: base, name: 'Beckenrand', short_name: 'Beckenrand', description: 'Taktik-Duell mit Tieren, das sich dir anpasst.', lang: 'de',
+          start_url: base, scope: base, display: 'standalone', orientation: 'portrait', background_color: '#0a2c49', theme_color: '#0a2c49',
           icons: [icon('icon-192.png', '192x192'), icon('icon-512.png', '512x512'), icon('icon-maskable-512.png', '512x512', 'maskable')],
         },
         workbox: { globPatterns: ['**/*.{js,css,html,svg,png,woff2}'], navigateFallback: `${base}index.html`,

@@ -18,7 +18,7 @@ const ONE_WORD: [RegExp, string][] = [
   [/\bLevel\b|\bRating\b|Elo/, 'Stärke'], [/\b(in|In) (einer|der|dieser|seiner|jeder) Bahn\b/, 'auf der Bahn'],
   [/\b(ersten|alle|anderen) Gegner\b|\bGegner der Bahn|\bFreunde?\b(?! macht)/, 'Tiere vom Gegner, eigene Tiere'],
   [/Backup|Sicherung/, 'Spielstand'], [/[Hh]ält allein (niemand|auf)/, 'stark gegen'], [/Energie|\bLuft kostet/, 'Puste'],
-  [/Nochmal ab hier|Noch einmal/, 'Ab hier nochmal'], [/\bSkin\b|\bDesign\b|Kostüm/, 'Muster'],
+  [/Nochmal ab hier|Noch einmal/, 'Ab hier nochmal'], [/\bSkin\b|\bDesign\b|Kostüm/, 'Muster'], [/Spielzeug|Wasserbahn/, 'Tier, Bahn'],
 ];
 
 describe('one thing, one word', () => {

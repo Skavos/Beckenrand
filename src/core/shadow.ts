@@ -132,6 +132,8 @@ export class ShadowPilot {
     this.r = r;
     this.at = 1 + r() * 0.5;
   }
+  /** Starts in the middle of a duel instead of at its beginning. */
+  sleep(t: number): void { this.at += t; }
   tick(s: State, budget = 1e9): Move | null {
     if (!this.eye && s.t >= this.at) {
       this.eye = new Eye(s, this.side, this.last);

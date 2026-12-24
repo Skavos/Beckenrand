@@ -11,6 +11,6 @@ const songs = Object.fromEntries(readdirSync(new URL('songs/', dir)).map((f) => 
 let script = '';
 html = html.replace(/<script type="module"[^>]*src="\.\/([^"]+)"[^>]*><\/script>/g, (_, p) => { script += text(p).replaceAll('</script', '<\\/script'); return ''; });
 html = html.replace('</body>', () => `<script>window.SONGS=${JSON.stringify(songs)}</script><script type="module">${script}</script></body>`);
-html = html.replace('</title>', '</title><meta name="claude:search" content="Beckenrand ist ein Handyspiel, ein Taktik-Duell auf drei Schwimmbahnen. Man schickt aufblasbare Badetiere los und bringt sie in 90 Sekunden an den anderen Beckenrand, der Gegner passt sich an. Es sieht aus wie ein Freibad im Sommer und erinnert an Clash Royale im Kleinen." />');
+html = html.replace('</title>', '</title><meta name="claude:search" content="Beckenrand ist ein Handyspiel, ein Taktik-Duell auf drei Schwimmbahnen. Man schickt Tiere los und bringt sie in 90 Sekunden an den anderen Beckenrand, der Gegner passt sich an. Flache Tiere aus Bögen und drei parallele Linien, erinnert an Clash Royale im Kleinen." />');
 writeFileSync(new URL('beckenrand.html', dir), html);
 console.log(`dist-single/beckenrand.html ${(html.length / 1e6).toFixed(1)} MB`);

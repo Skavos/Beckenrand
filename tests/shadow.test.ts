@@ -11,7 +11,7 @@ import type { Kind } from '../src/core/units.ts';
 
 /** Somebody made up plays for a while, exactly through the same doors as the app. */
 function career(level: number, style: Style, rounds: number, from: Partial<Save> = {}, seed = 1): Save {
-  let s: Save = { ...fresh(), unlocked: 12, ...from };
+  let s: Save = { ...fresh(), unlocked: 16, ...from };
   const r = rng(seed);
   for (let n = 0; n < rounds; n++) {
     const v = nextRival(s, r), st = start(shuffle(r, teamWith(s, v.fresh).team), v.team, boostOf(v.level), v.finds);
@@ -39,14 +39,14 @@ describe('the shadow', () => {
 
 describe('"7 von 10"', () => {
   it.each([3, 6])('comes true for a player of strength %i', (level) => {
-    const s = career(level, CALM, 45);
     let said = 0, real = 0, n = 0;
-    for (let g = 0; g < 30; g++) {
-      const r = rng(g + 900), v = nextRival(s, r), st = start(shuffle(r, s.team), v.team, boostOf(v.level));
+    // Two people of this strength, one alone may have a lucky day.
+    for (const who of [1, 2]) { const s = career(level, CALM, 35, {}, who); for (let g = 0; g < 20; g++) {
+      const r = rng(g + who * 900), v = nextRival(s, r), st = start(shuffle(r, s.team), v.team, boostOf(v.level));
       const me = new Pilot(0, mindOf(level), r), foe = new Pilot(1, mindOf(v.level, v.style), r);
       while (!st.over) { step(st, 0.1); const a = me.tick(st); if (a) play(st, 0, a.slot, a.lane); const b = foe.tick(st); if (b) play(st, 1, b.slot, b.lane); }
       for (const w of waves(st)) { said += defend(s.skills, w.k, v.rating, w.load).p; real += w.y; n++; }
-    }
+    } }
     expect(Math.abs(said - real) / n).toBeLessThan(0.08);
   }, 60000);
 });

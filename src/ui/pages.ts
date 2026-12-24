@@ -2,11 +2,11 @@ import { EXAMS, KNOWN, LOOKS, pastSelf } from '../core/director.ts';
 import { ratingOf } from '../core/rating.ts';
 import { dayOf, daysBetween, read, type Save } from '../core/save.ts';
 import { defend } from '../core/skills.ts';
-import { ORDER, TEAM, UNITS, type Kind } from '../core/units.ts';
+import { ORDER, PREY, UNITS, type Kind } from '../core/units.ts';
 import type { App } from './app.ts';
 import { ICON, badge } from './art.ts';
 import { cloudLine } from './cloud.ts';
-import { go, letters, page, plate, towel } from './bits.ts';
+import { card, go, head, page, plate } from './bits.ts';
 import { h, svg } from './dom.ts';
 import { STUDIES } from './studies.ts';
 import { picture } from './toys.ts';
@@ -16,9 +16,9 @@ import { dateText, list, points } from './words.ts';
 export function team(app: App): HTMLElement {
   let on: Kind = app.save.team[0]!;
   let swap = false;
-  const about = h('div', { class: 'board about' });
+  const about = h('div', { class: `about ${Object.keys(app.save.finds).length ? 'looks' : ''}` });
   const mine = h('div', { class: 'rack' }), bench = h('div', { class: 'rack' });
-  const benchTitle = letters('h2', 'Nicht im Team');
+  const benchTitle = head('Nicht im Team');
   const el = page('Team', () => app.home(), h('section', { class: 'stay' }, about), mine, benchTitle, bench);
 
   const pick = (k: Kind): void => {
@@ -40,23 +40,22 @@ export function team(app: App): HTMLElement {
     }, picture(on, 0, 42, look));
     const looks = s.finds[on] ?? [];
     about.replaceChildren(
-      letters('h2', u.name),
+      h('div', { class: 'top' }, h('h2', {}, u.name), inTeam || swap ? null : plate('Ins Team', () => { swap = true; draw(); })),
       ...(swap ? [h('p', { class: 'new', role: 'status' }, 'Wer macht Platz? Tippe auf ein Tier aus dem Team.')] : [
         h('p', {}, u.note),
-        u.holds.length ? h('div', { class: 'holds', role: 'img', 'aria-label': `Stark gegen ${list(u.holds)}` }, h('span', {}, 'Stark gegen'), h('div', {}, u.holds.map((k) => picture(k, 1, 34)))) : h('p', { class: 'soft' }, 'Allein gegen niemanden stark.'),
-        inTeam ? '' : plate('Ins Team', () => { swap = true; draw(); }),
+        u.holds.length ? h('div', { class: 'holds', role: 'img', 'aria-label': `Stark gegen ${list(u.holds)}${PREY[on] ? `. Ein Treffer genügt bei ${list(PREY[on]!)}` : ''}` }, h('span', {}, 'Stark gegen'),
+          // Those for which one hit is enough come first and carry the rings.
+          h('div', {}, [...u.holds].sort((a, b) => Number(!!PREY[on]?.includes(b)) - Number(!!PREY[on]?.includes(a))).map((k) => h('i', { class: PREY[on]?.includes(k) ? 'prey' : '' }, picture(k, 1, 34))))) : h('p', { class: 'soft' }, 'Allein gegen niemanden stark.'),
         looks.length ? h('div', { class: 'chips', role: 'radiogroup', 'aria-label': 'Muster' }, chip(undefined, 'Ohne Muster'), ...looks.map((l) => chip(l, LOOKS.find((x) => x.id === l)!.name))) : '',
       ]));
-    mine.replaceChildren(...s.team.map((k) => towel(k, s.wear[k], () => pick(k), swap ? 'free' : k === on ? 'picked' : '')));
+    mine.replaceChildren(...s.team.map((k) => card(k, s.wear[k], () => pick(k), swap ? 'free' : k === on ? 'picked' : '')));
     const rest = ORDER.slice(0, s.unlocked).filter((k) => !s.team.includes(k));
     // What is still to come is there as an outline, without a name or a date.
-    bench.replaceChildren(...rest.map((k) => towel(k, s.wear[k], () => pick(k), k === on ? 'picked' : '')),
+    bench.replaceChildren(...rest.map((k) => card(k, s.wear[k], () => pick(k), k === on ? 'picked' : '')),
       ...ORDER.slice(s.unlocked).map((k) => h('div', { class: 'empty', role: 'img', 'aria-label': 'Kommt noch' }, picture(k, 0, 74))));
-    benchTitle.setAttribute('aria-label', rest.length ? 'Nicht im Team' : 'Kommt noch');
-    benchTitle.replaceChildren(rest.length ? 'Nicht im Team' : 'Kommt noch');
+    benchTitle.firstElementChild!.textContent = rest.length ? 'Nicht im Team' : 'Kommt noch';
     benchTitle.hidden = !rest.length && s.unlocked >= ORDER.length;
   };
-  if (app.save.team.length < TEAM) benchTitle.textContent = 'Kommt noch';
   draw();
   return el;
 }
@@ -67,7 +66,7 @@ export function badges(app: App): HTMLElement {
   const next = EXAMS.find((e) => !s.exams[e.id]?.won) ?? EXAMS.at(-1)!;
   let on = next;
   const rows = h('ul', { class: 'badges', role: 'radiogroup', 'aria-label': 'Abzeichen' });
-  const end = h('div', { class: 'end stick' });
+  const end = h('div', { class: 'end' });
   const draw = (): void => {
     rows.replaceChildren(...EXAMS.map((e) => {
       const x = s.exams[e.id];
@@ -90,13 +89,13 @@ export function progress(app: App): HTMLElement {
   const goal = EXAMS.find((e) => !s.exams[e.id]?.won) ?? EXAMS.at(-1)!;
   const won = s.shadowDuels.filter((d) => d.res === 1).length;
   return page('Fortschritt', () => app.home(),
-    h('section', {}, h('div', { class: 'board pegel' }, letters('h2', 'Deine Stärke'), gauge(s, today))),
-    h('section', {}, h('div', { class: 'board' }, letters('h2', 'Was du aufhältst'), fend(s, goal.name, ratingOf(goal.level), today))),
-    h('section', {}, h('div', { class: 'board' }, letters('h2', 'Dein Schatten'),
+    h('section', { class: 'pegel' }, head('Deine Stärke'), gauge(s, today)),
+    h('section', {}, head('Was du aufhältst'), fend(s, goal.name, ratingOf(goal.level), today)),
+    h('section', {}, head('Dein Schatten'),
       h('p', {}, past
         ? `Er hat gelernt, wie du bis zum ${dateText(past.d)} gespielt hast.${s.shadowDuels.length ? ` Du hast ${won} von ${s.shadowDuels.length} Duellen gegen ihn gewonnen.` : ''}`
         : `Er schaut dir zu und lernt, wie du spielst. ${s.shadow.n < KNOWN ? `Nach ${KNOWN} Duellen kennt er dich.` : 'Ab morgen kannst du gegen dein Ich von heute antreten.'}`),
-      past ? h('p', { style: 'margin-top:12px' }, plate('Duell gegen den Schatten', () => app.shadow())) : null)));
+      past ? h('p', { style: 'margin-top:12px' }, plate('Duell gegen den Schatten', () => app.shadow())) : null));
 }
 
 /** Strength as a water level: one line over real days, the badges are the marks on the wall. */
@@ -121,12 +120,12 @@ function gauge(s: Save, today: string): DocumentFragment {
     const yy = y(m.r);
     const clash = seen.some((q) => Math.abs(q - yy) < 17);
     if (!clash) seen.push(yy);
-    return `<path d="M${L} ${yy} H${W}" stroke="#c5d3d6" stroke-opacity=".5" stroke-width="1" stroke-dasharray="3 5"/>${clash ? '' : `<text x="${W}" y="${yy - 5}" ${text} fill="#c5d3d6" text-anchor="end">${m.name}</text>`}`;
+    return `<path d="M${L} ${yy} H${W}" stroke="var(--line)" stroke-opacity=".5" stroke-width="1" stroke-dasharray="3 5"/>${clash ? '' : `<text x="${W}" y="${yy - 5}" ${text} fill="var(--soft)" text-anchor="end">${m.name}</text>`}`;
   }).join('');
   // The number stands right of the last day, where no line can be, and gives way to the name of a badge.
   const near = seen.find((q) => Math.abs(q - 10 - last[1]) < 19);
   const ny = near === undefined ? last[1] : near + 14;
-  const pic = svg(`<svg viewBox="0 0 ${W} ${H}" role="img">${pts.length > 1 ? `<path d="${line}L${last[0]} ${H - B}L${pts[0]![0]} ${H - B}Z" fill="#19aabd" fill-opacity=".34"/>` : ''}${grid}<path d="M${L} ${H - B} H${W}" stroke="#c5d3d6" stroke-width="1.5"/>${pts.length > 1 ? `<path class="draw" pathLength="1" d="${line}" fill="none" stroke="#ffc41f" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<circle cx="${last[0]}" cy="${last[1]}" r="6" fill="#ffc41f" stroke="#12242c" stroke-width="2.5"/><text x="${last[0] + 13}" y="${ny + 9}" font-family="Sofia Board, sans-serif" font-weight="900" font-size="25" fill="#ffc41f">${days.at(-1)!.r}</text><g class="cross"></g><text x="${L}" y="${H - 6}" ${text} fill="#c5d3d6">${dateText(first)}</text>${days.length > 1 ? `<text x="${W - R}" y="${H - 6}" ${text} fill="#c5d3d6" text-anchor="end">${dateText(days.at(-1)!.d)}</text>` : ''}</svg>`);
+  const pic = svg(`<svg viewBox="0 0 ${W} ${H}" role="img">${pts.length > 1 ? `<path d="${line}L${last[0]} ${H - B}L${pts[0]![0]} ${H - B}Z" fill="var(--field)"/>` : ''}${grid}<path d="M${L} ${H - B} H${W}" stroke="var(--line)" stroke-width="1.5"/>${pts.length > 1 ? `<path class="draw" pathLength="1" d="${line}" fill="none" stroke="var(--me)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<circle cx="${last[0]}" cy="${last[1]}" r="6" fill="var(--me)" stroke="#0a2c49" stroke-width="2.5"/><text x="${last[0] + 13}" y="${ny + 9}" font-family="Sofia Board, sans-serif" font-weight="900" font-size="25" fill="var(--me)">${days.at(-1)!.r}</text><g class="cross"></g><text x="${L}" y="${H - 6}" ${text} fill="var(--soft)">${dateText(first)}</text>${days.length > 1 ? `<text x="${W - R}" y="${H - 6}" ${text} fill="var(--soft)" text-anchor="end">${dateText(days.at(-1)!.d)}</text>` : ''}</svg>`);
   pic.removeAttribute('aria-hidden');
   pic.style.display = 'block';
   pic.firstElementChild!.setAttribute('aria-label', `Deine Stärke von ${days[0]!.r} auf ${days.at(-1)!.r}`);
@@ -139,7 +138,7 @@ function gauge(s: Save, today: string): DocumentFragment {
     let i = 0;
     pts.forEach((q, j) => { if (Math.abs(q[0] - px) < Math.abs(pts[i]![0] - px)) i = j; });
     const q = pts[i]!;
-    cross.innerHTML = `<path d="M${q[0]} ${T} V${H - B}" stroke="#fdfcf4" stroke-width="1.5"/><circle cx="${q[0]}" cy="${q[1]}" r="5.5" fill="#fdfcf4" stroke="#12242c" stroke-width="2.5"/>`;
+    cross.innerHTML = `<path d="M${q[0]} ${T} V${H - B}" stroke="#ffffff" stroke-width="1.5"/><circle cx="${q[0]}" cy="${q[1]}" r="5.5" fill="#ffffff" stroke="#0a2c49" stroke-width="2.5"/>`;
     readout.textContent = `${dateText(days[i]!.d)}: ${days[i]!.r}`;
   };
   pic.addEventListener('pointerdown', at);
@@ -190,20 +189,24 @@ export function settings(app: App): HTMLElement {
     h('div', { style: 'text-align:center' }, h('button', { class: 'link', onclick: () => file.click() }, 'Datei wählen'), file));
   return page('Einstellungen', () => app.home(),
     h('section', {}, toggle('Musik', 'music'), toggle('Geräusche', 'sound'), toggle('Vibration', 'buzz')),
-    h('section', {}, h('h2', {}, 'Spielstand'),
+    h('section', {}, head('Spielstand'),
       app.full ? h('p', {}, 'Dieser Browser speichert hier nichts. Kopiere den Spielstand, bevor du gehst.') : cloudLine(),
       h('div', { class: 'pair' },
         plate('Kopieren', () => { void copy(JSON.stringify(app.save)).then((ok) => { if (ok) say.textContent = 'Kopiert.'; else { paste.hidden = false; field.value = JSON.stringify(app.save); field.select(); say.textContent = 'Bitte von Hand kopieren.'; } }); }),
         plate('Einfügen', () => { paste.hidden = false; field.value = ''; say.textContent = 'Ersetzt den Spielstand auf diesem Gerät.'; })),
       paste, say),
-    h('section', {}, h('details', { class: 'topic' }, h('summary', {}, 'So wird gespielt'),
+    h('section', { class: 'topics' }, h('details', { class: 'topic' }, h('summary', {}, 'So wird gespielt'),
       h('ul', { class: 'facts' },
         h('li', {}, 'Tier antippen, dann die Bahn. Oder das Tier auf die Bahn ziehen.'),
         h('li', {}, 'Fehlt nur wenig Puste, geht das Tier von selbst los, sobald sie reicht.'),
         h('li', {}, '„Stark gegen“ heißt: Hält dieses Tier allein auf. Enten für 3 Puste sind stark gegen einen Hai für 5.'),
+        h('li', {}, 'Größere Tiere kosten mehr und halten kleinere auf. Nur wenige Kleine schaffen Große. Dann steht es beim Tier.'),
+        h('li', {}, 'Weiße Ringe um einen Gegner heißen: Das gewählte Tier hält ihn auf. Kennst du die Paarung, bleiben sie weg.'),
         h('li', {}, 'Tippe auf der Startseite auf ein Tier im Becken, dann siehst du, was es kann.'),
-        h('li', {}, 'Nach 60 Sekunden beginnt der Endspurt: Puste kommt doppelt so schnell.')))),
-    h('section', {}, h('button', { class: 'picto wide', onclick: () => app.studies() }, svg(ICON.book), 'Studien zum Spiel')),
+        h('li', {}, 'Ein Duell dauert 90 Sekunden. Bei Gleichstand gewinnt der nächste Punkt, höchstens 30 Sekunden lang.'),
+        h('li', {}, 'Nach 60 Sekunden beginnt der Endspurt: Puste kommt doppelt so schnell.'),
+        h('li', {}, 'Der Gegner sieht, was du siehst: das Becken, deine Puste und welche Tiere du schon geschickt hast. Deine Karten kennt er nicht.')))),
+    h('section', {}, h('button', { class: 'way wide', onclick: () => app.studies() }, svg(ICON.book), 'Studien zum Spiel')),
     h('p', { class: 'small', style: 'margin-top:auto' }, `Version ${__APP_VERSION__}`));
 }
 
@@ -211,9 +214,9 @@ export function settings(app: App): HTMLElement {
 export function studies(app: App): HTMLElement {
   return page('Studien', () => app.settings(),
     h('p', { class: 'lead' }, 'Warum das Spiel so gebaut ist, und was die Studien nicht zeigen.'),
-    ...STUDIES.map((t) => h('section', {}, h('div', { class: 'board' }, h('details', { class: 'topic' }, h('summary', {}, t.topic),
+    h('div', { class: 'topics' }, STUDIES.map((t) => h('details', { class: 'topic' }, h('summary', {}, t.topic),
       t.list.map((x) => h('div', { class: 'study' }, h('p', {}, h('b', {}, x.so)), h('p', {}, x.found), x.but ? h('p', { class: 'soft' }, x.but) : null,
-        h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.by))))))));
+        h('a', { href: x.url, target: '_blank', rel: 'noopener noreferrer' }, x.by)))))));
 }
 async function copy(text: string): Promise<boolean> {
   try { await navigator.clipboard.writeText(text); return true; } catch { return false; }

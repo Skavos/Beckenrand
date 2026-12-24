@@ -35,7 +35,7 @@ export interface Save {
   shadowDuels: { d: string; of: string; res: number }[];
   finds: Partial<Record<Kind, string[]>>;
   wear: Partial<Record<Kind, string>>;
-  /** Pairs for which "stark gegen" was said. Once is enough. */
+  /** How often each strong pair was used. After a few times it counts as known and the rings stay away. */
   taught: Record<string, number>;
   sound: boolean;
   music: boolean;
@@ -49,6 +49,18 @@ export const fresh = (): Save => ({
   shadowDuels: [], finds: {}, wear: {}, taught: {}, sound: true, music: true, buzz: true, seenHelp: false,
 });
 
+/** New toys join at the end of ORDER. What the models learned about the old ones stays, the new ones start like everybody's. */
+function grow(s: Partial<Save>): boolean {
+  const f = freshSkills(), rest = f.w.length - ORDER.length, had = (s.skills?.n as unknown[] | undefined)?.length ?? ORDER.length;
+  if (had >= ORDER.length || !Array.isArray(s.skills?.w) || !Array.isArray(s.skills.v) || s.skills.w.length !== had + rest) return false;
+  const put = (w: number[], from: number[]): number[] => (w.length === had + rest ? [...w.slice(0, had), ...from.slice(had, ORDER.length), ...w.slice(had)] : w);
+  s.skills = { w: put(s.skills.w, f.w), v: put(s.skills.v, f.v), n: [...s.skills.n, ...f.n.slice(had)] };
+  if (Array.isArray(s.marks)) s.marks = s.marks.map((m) => ({ ...m, w: put(m.w, f.w) }));
+  const more = (w: number[]): number[] => (Array.isArray(w) && w.length === SIZE - (ORDER.length - had) ? [...w, ...PRIOR.slice(w.length)] : w);
+  if (s.shadow) s.shadow = { ...s.shadow, w: more(s.shadow.w), snaps: (s.shadow.snaps ?? []).map((x) => ({ ...x, w: more(x.w) })) };
+  return true;
+}
+
 const numbers = (x: unknown, n: number): x is number[] => Array.isArray(x) && x.length === n && x.every((v) => typeof v === 'number' && Number.isFinite(v));
 
 /** Reads a stored or pasted game. Anything missing or broken falls back, null when it is something else entirely. */
@@ -58,6 +70,9 @@ export function read(text: string | null): Save | null {
   try { o = JSON.parse(text) as Partial<Save>; } catch { return null; }
   if (!o || typeof o !== 'object' || o.format !== FORMAT) return null;
   const f = fresh();
+  // Up to twelve toys the strength came from wins alone and was slow to find somebody good. It looks again, more openly.
+  // Who beats whom changed as well, so every pair is new again.
+  if (grow(o)) { o.taught = {}; if (o.rating && Number.isFinite(o.rating.sd)) o.rating = { ...o.rating, sd: Math.max(o.rating.sd, 230) }; }
   const s: Save = { ...f, ...o, v: 1 };
   if (!s.rating || !Number.isFinite(s.rating.r) || !Number.isFinite(s.rating.sd)) s.rating = f.rating;
   if (!s.skills || !numbers(s.skills.w, f.skills.w.length) || !numbers(s.skills.v, f.skills.v.length) || !numbers(s.skills.n, f.skills.n.length)) s.skills = f.skills;

@@ -59,11 +59,13 @@ function drop(at: number, from: number, to: number, len: number, vol: number): v
 
 const SOUNDS = {
   tap: (t: number) => drop(t, 420, 560, 0.05, 0.12),
+  tick: (t: number) => drop(t, 740, 720, 0.06, 0.14),
   no: (t: number) => drop(t, 200, 130, 0.12, 0.2),
   play: (t: number) => { hiss(t, 0.28, 900, 260, 0.5, 0.8); drop(t, 240, 90, 0.18, 0.4); },
   foe: (t: number) => { hiss(t, 0.24, 700, 240, 0.22, 0.8); drop(t, 180, 80, 0.16, 0.18); },
   hit: (t: number) => hiss(t, 0.06, 1500 + Math.random() * 500, 700, 0.12, 2),
   bite: (t: number) => { hiss(t, 0.12, 700, 200, 0.4, 1); drop(t, 150, 60, 0.12, 0.35); },
+  burst: (t: number) => { hiss(t, 0.03, 5200, 1600, 0.7, 0.5); drop(t, 340, 70, 0.14, 0.4); hiss(t + 0.04, 0.45, 2600, 300, 0.22, 1.5); },
   pop: (t: number) => { hiss(t, 0.05, 2600, 900, 0.5, 0.6); hiss(t + 0.03, 0.3, 3200, 700, 0.12, 3); },
   goal: (t: number) => { hiss(t, 0.5, 500, 1800, 0.5, 0.7); [330, 440, 554].forEach((f, i) => drop(t + i * 0.07, f, f * 1.01, 0.22, 0.22)); },
   conceded: (t: number) => { hiss(t, 0.5, 900, 200, 0.4, 0.7); drop(t, 220, 110, 0.35, 0.3); },

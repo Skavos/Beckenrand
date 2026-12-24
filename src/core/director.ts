@@ -1,6 +1,6 @@
 import { CALM, type Style } from './brain.ts';
 import { gauss, gumbel, pick, shuffle, type Rng } from './rng.ts';
-import { chance, levelOf, rate, ratingOf, rivalFor } from './rating.ts';
+import { SURE, chance, levelOf, rate, ratingOf, rested, rivalFor } from './rating.ts';
 import { dayOf, daysBetween, type Ease, type Save, type Snap } from './save.ts';
 import { drift, type Find } from './sim.ts';
 import { defend, learn, type Wave } from './skills.ts';
@@ -12,13 +12,13 @@ export type Face = 'bademeister' | 'fruehschwimmerin' | 'springer' | 'kioskfrau'
 const AT = [2.5, 5.5, 9] as const;
 interface Persona { face: Face; name: string; plays: string; style: Style; /** Stronger or weaker than a plain player of the same level, at the levels in `AT`, measured with `tools/styles.ts`. */ off: [number, number, number] }
 export const PERSONAS: Persona[] = [
-  { face: 'bademeister', name: 'Der Bademeister', plays: 'Wartet, bis du kommst, und kontert.', style: { attack: 0.95, thrift: 1.05, focus: 0, wait: 6 }, off: [65, 130, 0] },
-  { face: 'fruehschwimmerin', name: 'Die Frühschwimmerin', plays: 'Sammelt Puste und schickt dann viel auf einmal.', style: { attack: 1.05, thrift: 1, focus: 0.8, flood: 8 }, off: [20, 95, -165] },
-  { face: 'springer', name: 'Der Turmspringer', plays: 'Greift sofort an und hört nicht auf.', style: { attack: 1.1, thrift: 0.8, focus: 0, rush: 1.5 }, off: [-60, -130, -145] },
-  { face: 'kioskfrau', name: 'Die Kioskfrau', plays: 'Schickt viele kleine Tiere.', style: { attack: 1, thrift: 0.95, focus: -0.3, love: ['enten', 'schwertfisch', 'qualle'] }, off: [60, 45, -55] },
-  { face: 'taucher', name: 'Der Taucher', plays: 'Sucht sich freie Bahnen.', style: { attack: 1.05, thrift: 1, focus: -0.6, gaps: 1.8 }, off: [-50, -120, -200] },
-  { face: 'bomber', name: 'Der Arschbomber', plays: 'Schickt am liebsten große Tiere.', style: { attack: 1, thrift: 1.05, focus: 0.3, love: ['hai', 'schildkroete', 'kugelfisch'] }, off: [90, 65, -100] },
-  { face: 'trainerin', name: 'Die Trainerin', plays: 'Baut Gruppen auf einer Bahn.', style: { attack: 1, thrift: 1, focus: 1.5, love: ['krake', 'flamingo', 'rochen'] }, off: [30, 20, -105] },
+  { face: 'bademeister', name: 'Der Bademeister', plays: 'Wartet, bis du kommst, und kontert.', style: { attack: 0.95, thrift: 1.05, focus: 0, wait: 6 }, off: [60, 110, 0] },
+  { face: 'fruehschwimmerin', name: 'Die Frühschwimmerin', plays: 'Sammelt Puste und schickt dann viel auf einmal.', style: { attack: 1.05, thrift: 1, focus: 0.8, flood: 11 }, off: [-10, 30, -95] },
+  { face: 'springer', name: 'Der Turmspringer', plays: 'Greift sofort an und hört nicht auf.', style: { attack: 1.1, thrift: 0.8, focus: 0, rush: 1.5 }, off: [-20, -115, -105] },
+  { face: 'kioskfrau', name: 'Die Kioskfrau', plays: 'Schickt viele kleine Tiere.', style: { attack: 1, thrift: 0.95, focus: -0.3, love: ['enten', 'schwertfisch', 'qualle'] }, off: [40, -50, -20] },
+  { face: 'taucher', name: 'Der Taucher', plays: 'Sucht sich freie Bahnen.', style: { attack: 1.05, thrift: 1, focus: -0.6, gaps: 1.8 }, off: [-15, -115, -165] },
+  { face: 'bomber', name: 'Der Arschbomber', plays: 'Schickt am liebsten große Tiere.', style: { attack: 1, thrift: 1.05, focus: 0.3, love: ['hai', 'schildkroete', 'kugelfisch'] }, off: [35, 55, -75] },
+  { face: 'trainerin', name: 'Die Trainerin', plays: 'Baut Gruppen auf einer Bahn.', style: { attack: 1, thrift: 1, focus: 1.5, love: ['krake', 'flamingo', 'rochen'] }, off: [15, -40, -185] },
 ];
 
 /** The true strength of a character at a level. A habit costs a strong player more than a weak one. */
@@ -116,7 +116,7 @@ export const rematch = (v: Rival, r: Rng): Rival => ({ ...v, fresh: null, seed: 
 /** The next badge, once there is a fair chance for it. */
 export function within(s: Save): Exam | null {
   const next = EXAMS.find((e) => !s.exams[e.id]?.won);
-  return next && s.rating.sd < 90 && chance(s.rating.r, next.rating) >= 0.45 ? next : null;
+  return next && s.rating.sd <= SURE && chance(s.rating.r, next.rating) >= 0.45 ? next : null;
 }
 
 /** Exams never adapt and have no luck in them. What someone passes here is real progress.
@@ -125,14 +125,14 @@ export interface Exam { id: string; name: string; level: number; rating: number;
 const SIMPLE: Kind[] = ['enten', 'kugelfisch', 'schwertfisch', 'krake', 'schildkroete', 'luftmatratze'];
 const STRONG: Kind[] = ['enten', 'kugelfisch', 'hai', 'schwertfisch', 'krake', 'schildkroete'];
 export const EXAMS: Exam[] = [
-  { id: 'seepferdchen', name: 'Seepferdchen', level: 1, rating: 550, team: SIMPLE, task: 'Schaut etwa alle 2,9 Sekunden hin.' },
-  { id: 'seeraeuber', name: 'Seeräuber', level: 2, rating: 720, team: STRONG, task: 'Schaut etwa alle 2,6 Sekunden hin.' },
-  { id: 'bronze', name: 'Bronze', level: 5, rating: 845, team: STRONG, task: 'Schaut etwa alle 1,7 Sekunden hin.' },
-  { id: 'silber', name: 'Silber', level: 7, rating: 960, team: STRONG, task: 'Schaut etwa alle 1,1 Sekunden hin.' },
-  { id: 'gold', name: 'Gold', level: 9, rating: 1120, team: STRONG, task: 'Schaut etwa alle 0,6 Sekunden hin.' },
-  { id: 'retter-bronze', name: 'Rettung Bronze', level: 11, rating: 1310, team: STRONG, task: 'Hat 8 % mehr Puste als du.' },
-  { id: 'retter-silber', name: 'Rettung Silber', level: 13, rating: 1520, team: STRONG, task: 'Hat 24 % mehr Puste als du.' },
-  { id: 'retter-gold', name: 'Rettung Gold', level: 16, rating: 1765, team: STRONG, task: 'Hat 48 % mehr Puste als du.' },
+  { id: 'seepferdchen', name: 'Seepferdchen', level: 1, rating: 635, team: SIMPLE, task: 'Schaut etwa alle 2,9 Sekunden hin.' },
+  { id: 'seeraeuber', name: 'Seeräuber', level: 2, rating: 730, team: STRONG, task: 'Schaut etwa alle 2,6 Sekunden hin.' },
+  { id: 'bronze', name: 'Bronze', level: 5, rating: 810, team: STRONG, task: 'Schaut etwa alle 1,7 Sekunden hin.' },
+  { id: 'silber', name: 'Silber', level: 7, rating: 1000, team: STRONG, task: 'Schaut etwa alle 1,1 Sekunden hin.' },
+  { id: 'gold', name: 'Gold', level: 9, rating: 1180, team: STRONG, task: 'Schaut etwa alle 0,6 Sekunden hin.' },
+  { id: 'retter-bronze', name: 'Rettung Bronze', level: 11, rating: 1340, team: STRONG, task: 'Hat 8 % mehr Puste als du.' },
+  { id: 'retter-silber', name: 'Rettung Silber', level: 13, rating: 1485, team: STRONG, task: 'Hat 24 % mehr Puste als du.' },
+  { id: 'retter-gold', name: 'Rettung Gold', level: 16, rating: 1715, team: STRONG, task: 'Hat 48 % mehr Puste als du.' },
 ];
 
 export const examRival = (e: Exam, r: Rng): Rival => ({
@@ -175,8 +175,10 @@ export function finish(s0: Save, rival: Rival, o: Outcome, now: Date, r: Rng): {
   const s: Save = { ...s0, rest: { ...s0.rest }, exams: { ...s0.exams }, finds: { ...s0.finds }, shadow: { ...s0.shadow, snaps: [...s0.shadow.snaps] } };
   const before = s.rating.r;
   s.rounds++;
+  const seen = s.days.at(-1)?.d;
+  if (seen) s.rating = rested(s.rating, daysBetween(seen, today));
   // Against the shadow the rating stays: its strength is only an estimate.
-  if (rival.mode !== 'schatten') s.rating = rate(s.rating, rival.rating, o.res);
+  if (rival.mode !== 'schatten') s.rating = rate(s.rating, rival.rating, o.score[0] - o.score[1]);
   else s.shadowDuels = [...s.shadowDuels, { d: today, of: rival.snap!.d, res: o.res }].slice(-60);
   // How hard a wave is depends on how well he thinks, not on the team he brings.
   const thinks = rival.exam ? ratingOf(rival.level) : rival.rating;

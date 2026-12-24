@@ -1,5 +1,5 @@
 import type { Rng } from './rng.ts';
-import { UNITS, type Kind } from './units.ts';
+import { PREY, SPIKES, UNITS, type Kind } from './units.ts';
 
 /**
  * The duel itself: three lanes, two sides, plain data. No randomness and no clock of its own,
@@ -15,7 +15,7 @@ export interface Toy {
   slow: number; stun: number;
   /** Distance a wave still pushes it back. */
   push: number;
-  /** Dolphin: 1 while it may still jump. Flamingo: its clock for pumping. */
+  /** Dolphin and frog: 1 while it may still jump. Flamingo: its clock for pumping. */
   jump: number;
   /** Seconds left in the air, out of reach. */
   air: number;
@@ -77,7 +77,9 @@ export const RATE = 0.46;
 export const JETS = 40;
 export const DRAG = 0.55;
 export const TICK = 0.05;
-const PUSH = 26;
+/** Both sides count from opposite ends, so the last digit differs. This keeps it from deciding anything. */
+const EPS = 1e-6;
+const PUSH = 26, NUDGE = 5;
 const HEAL = 9;
 
 export function start(mine: Kind[], theirs: Kind[], boost = 1, finds: Find[] = []): State {
@@ -128,7 +130,7 @@ export function play(s: State, side: Side, slot: number, lane: number, ev?: Even
     const depth = k === 'luftmatratze' ? 24 : 2 - i * 1.4;
     s.toys.push({
       id: s.next++, k, s: side, l: lane, p: side === 0 ? depth : 100 - depth, hp: u.hp, cd: 0.35, slow: 0, stun: 0,
-      push: 0, jump: k === 'delfin' ? 1 : 0, air: 0, life: u.life ?? 1e9, play: p.id, n: i,
+      push: 0, jump: k === 'delfin' || k === 'frosch' ? 1 : 0, air: 0, life: u.life ?? 1e9, play: p.id, n: i,
     });
   }
   return p;
@@ -149,6 +151,9 @@ function drop(s: State, o: Toy): void {
   for (let i = s.plays.length - 1; i >= 0; i--) if (s.plays[i]!.id === o.play) { s.plays[i]!.live--; return; }
 }
 
+/** How much of the other side stands ahead of `o` on lane `l`. */
+const inWay = (toys: Toy[], o: Toy, l: number): number => toys.reduce((n, e) => n + (e.s !== o.s && e.l === l && (e.p - o.p) * (o.s === 0 ? 1 : -1) > EPS ? UNITS[e.k].cost / UNITS[e.k].count : 0), 0);
+
 /** One step. Hits of the same step land together, so neither side has an advantage. */
 export function step(s: State, dt: number, ev?: Event[]): void {
   if (s.over) return;
@@ -165,6 +170,7 @@ export function step(s: State, dt: number, ev?: Event[]): void {
   const hits: [Toy, Toy, number][] = [];
   // Everyone looks at the pool as it was before this step, otherwise the order in the list would decide duels.
   const to: number[] = [];
+  const aside: [Toy, number][] = [];
   let goals = false;
   for (const o of toys) {
     const u = UNITS[o.k];
@@ -187,40 +193,51 @@ export function step(s: State, dt: number, ev?: Event[]): void {
     if (u.dmg > 0) for (const e of toys) {
       if (e.s === o.s || e.l !== o.l || e.air > 0) continue;
       const d = (e.p - o.p) * dir;
-      if (d > -2.5 && d < best) { best = d; target = e; }
+      if (d > -2.5 - EPS && d < best - EPS) { best = d; target = e; }
     }
-    if (target && o.k === 'delfin' && o.jump > 0 && best < 11 && best > 0) {
+    if (target && o.k === 'delfin' && o.jump > 0 && best < 11 - EPS && best > EPS) {
       o.jump = 0;
       o.air = 0.62;
       ev?.push({ e: 'jump', toy: o });
       to.push(o.p);
       continue;
     }
+    if (target && o.k === 'frosch' && o.jump > 0 && best < 11 - EPS && best > EPS) {
+      o.jump = 0;
+      o.air = 0.34;
+      aside.push([o, o.l === 1 ? (inWay(toys, o, 0) <= inWay(toys, o, 2) ? 0 : 2) : 1]);
+      ev?.push({ e: 'jump', toy: o });
+      to.push(o.p);
+      continue;
+    }
     o.cd -= dt * pace;
-    if (target && best <= u.range) {
+    if (target && best <= u.range + EPS) {
       to.push(o.p);
       if (o.cd <= 0) {
         o.cd = u.cd;
         if (u.splash) {
-          for (const e of toys) if (e.s !== o.s && e.l === o.l && e.air <= 0 && Math.abs(e.p - target.p) <= u.splash) hits.push([o, e, u.dmg]);
-        } else hits.push([o, target, u.dmg]);
+          for (const e of toys) if (e.s !== o.s && e.l === o.l && e.air <= 0 && Math.abs(e.p - target.p) <= u.splash + EPS) hits.push([o, e, u.dmg]);
+        } else {
+          hits.push([o, target, PREY[o.k]?.includes(target.k) ? 1e4 : u.dmg]);
+          if (target.k === 'kugelfisch' && u.range < 10 && o.k !== 'schildkroete' && !PREY[o.k]?.includes(target.k)) hits.push([target, o, SPIKES]);
+        }
         if (o.k === 'rochen') {
           let left = 2;
-          for (const e of toys) if (left > 0 && e !== target && e.s !== o.s && e.l === o.l && e.air <= 0 && Math.abs(e.p - target.p) <= 14) { hits.push([o, e, u.dmg]); left--; }
+          for (const e of toys) if (left > 0 && e !== target && e.s !== o.s && e.l === o.l && e.air <= 0 && Math.abs(e.p - target.p) <= 14 + EPS) { hits.push([o, e, u.dmg / 2]); left--; }
         }
       }
     } else {
       // Nobody bites the moment they meet: slow hitters need a moment to swing.
       o.cd = Math.max(o.cd, 0.35 * u.cd);
       const left = o.s === 0 ? 100 - o.p : o.p;
-      to.push(o.p + dir * u.speed * pace * (left < JETS ? DRAG : 1) * (o.l === whirl ? 0.35 : 1) * dt);
+      to.push(o.p + dir * u.speed * pace * (left < JETS + EPS ? DRAG : 1) * (o.l === whirl ? 0.35 : 1) * dt);
     }
     if (o.k === 'flamingo') {
       o.jump -= dt;
       if (o.jump <= -1) {
         o.jump = 0;
         for (const f of toys) {
-          if (f.s === o.s && f.l === o.l && f !== o && Math.abs(f.p - o.p) < 30 && f.hp < UNITS[f.k].hp) {
+          if (f.s === o.s && f.l === o.l && f !== o && Math.abs(f.p - o.p) < 30 - EPS && f.hp < UNITS[f.k].hp) {
             f.hp = Math.min(UNITS[f.k].hp, f.hp + HEAL);
             ev?.push({ e: 'heal', from: o, to: f });
           }
@@ -231,8 +248,9 @@ export function step(s: State, dt: number, ev?: Event[]): void {
   for (let i = 0; i < toys.length; i++) {
     const o = toys[i]!;
     o.p = to[i]!;
-    if (o.p >= 100 || o.p <= 0) goals = true;
+    if (o.p >= 100 - EPS || o.p <= EPS) goals = true;
   }
+  for (const [o, l] of aside) o.l = l;
   if (find) {
     let who = -1;
     let near = 4;
@@ -251,14 +269,15 @@ export function step(s: State, dt: number, ev?: Event[]): void {
   for (const [from, at, dmg] of hits) {
     hurt(at, dmg, ev, from);
     if (from.k === 'qualle') at.slow = 2.5;
-    if (from.k === 'rochen') at.stun = Math.max(at.stun, 0.7);
+    if (from.k === 'rochen') at.stun = Math.max(at.stun, 0.5);
+    if (from.k === 'robbe' && UNITS[at.k].speed > 0) at.push = Math.max(at.push, NUDGE);
   }
   if (hits.length || toys.some((o) => o.life <= 0)) sweep(s, ev);
 
   if (goals) {
     for (const o of s.toys) {
-      if (o.p < 100 && o.p > 0) continue;
-      const own = o.s === 0 ? o.p >= 100 : o.p <= 0;
+      if (o.p < 100 - EPS && o.p > EPS) continue;
+      const own = o.s === 0 ? o.p >= 100 - EPS : o.p <= EPS;
       if (!own) { o.p = Math.min(99.5, Math.max(0.5, o.p)); continue; }
       const pts = UNITS[o.k].pts;
       s.score[o.s] += pts;

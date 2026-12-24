@@ -10,7 +10,8 @@ const get = (sel: string, name: string): string => [...rule(sel).matchAll(new Re
 
 describe('contrast and repetition', () => {
   it('letters come in the few sizes of the scale, never in between', () => {
-    const sizes = rules.flatMap(([s, b]) => [...b.matchAll(/(?:font|font-size):\s*([^;]+)/g)].map((m) => [s, m[1]!] as const)).filter(([, v]) => /rem|px|\dem/.test(v));
+    // Only the points of a duel have a size of their own, they sit in a disc.
+    const sizes = rules.flatMap(([s, b]) => [...b.matchAll(/(?:font|font-size):\s*([^;]+)/g)].map((m) => [s, m[1]!] as const)).filter(([s, v]) => /rem|px|\dem/.test(v) && s !== '.score > b');
     expect(sizes).toEqual([]);
     const px = ['small', 'text', 'head', 'board', 'title'].map((n) => Number(tokens.match(new RegExp(`--f-${n}: ([\\d.]+)rem`))![1]) * 16);
     expect(px[0]).toBeGreaterThanOrEqual(15);
@@ -18,28 +19,30 @@ describe('contrast and repetition', () => {
     for (let i = 2; i < px.length; i++) expect(px[i]! / px[i - 1]!).toBeGreaterThanOrEqual(1.19);
   });
   it('every role has its own look', () => {
-    const roles = { main: '.go', choice: '.plate', way: '.picto', out: '.link', read: '.board', toy: '.towel', news: '.note' };
+    const roles = { main: '.go', choice: '.plate', way: '.way', out: '.link', toy: '.card', news: '.note' };
     const looks = Object.entries(roles).map(([n, s]) => [n, ['background', 'border', 'border-radius', 'text-decoration'].map((k) => get(s, k)).join('|')] as const);
     for (const [a, x] of looks) for (const [b, y] of looks) if (a !== b) expect(x, `${a} looks like ${b}`).not.toBe(y);
   });
-  it('news is paper without a frame, so nobody takes it for a button', () => {
-    for (const s of ['.note', '.board .new']) { expect(get(s, 'background')).toBe('var(--slip)'); expect(get(s, 'border')).toBe(''); expect(get(s, 'border-radius')).toBe(''); }
-    for (const s of ['.go', '.plate', '.picto', '.round']) { expect(get(s, 'border')).not.toBe(''); expect(get(s, 'border-radius')).not.toBe(''); }
+  it('news is a white slip with square corners, so nobody takes it for a button', () => {
+    for (const s of ['.note', '.new']) { expect(get(s, 'background')).toBe('var(--news)'); expect(get(s, 'border')).toBe(''); expect(get(s, 'border-radius')).toBe(''); }
+    for (const s of ['.go', '.plate', '.card']) expect(get(s, 'border-radius'), s).not.toBe('');
   });
-  it('all blue signs are the same sign', () => { for (const k of ['background', 'border', 'border-radius', 'box-shadow', 'color']) expect(get('.picto', k)).toBe(get('.round', k)); });
-  it('chosen always means filled with yellow', () => {
-    for (const s of ['.ease button[aria-checked=true]', '.chips button[aria-checked=true]', '.badges button[aria-checked=true]', '.switch[aria-checked=true] i']) expect(get(s, 'background'), s).toBe('var(--me)');
-    expect(get('.towel.picked', 'background-color')).toBe('var(--me)');
+  it('chosen always means a yellow line, never a filled box', () => {
+    const frame = rules.find(([s]) => s.includes('.card.picked::after'))!;
+    for (const s of ['.chips button[aria-checked=true]::after', '.badges button[aria-checked=true]::after']) expect(frame[0]).toContain(s);
+    expect(frame[1]).toContain('solid var(--me)');
+    expect(get('.ease button[aria-checked=true]', 'border-color')).toBe('var(--me)');
   });
+  it('puste of both sides is drawn by the same rule', () => { expect(rule('.puste i::before')).toContain('var(--puste)'); expect(rule('.puste.foe i')).not.toMatch(/background|border/); });
 });
 
 describe('colours have one meaning', () => {
   const uses = (v: RegExp): string[] => [...new Set(rules.filter(([, b]) => v.test(b)).map(([s]) => s))];
   it('yellow is mine: my points, my choice, my next step', () => {
     const mine = /^\.go|aria-checked=true|picked|\.me$|^\.fend \.bar b$/;
-    expect(uses(/var\(--me\)|var\(--me-hi\)|var\(--me-lo\)|#ffc41f/).filter((s) => !mine.test(s))).toEqual([]);
+    expect(uses(/var\(--me\)|var\(--me-two\)|#ffd21f/).filter((s) => !mine.test(s))).toEqual([]);
   });
-  it('raspberry is the other side', () => { expect(uses(/var\(--foe/).filter((s) => !/\.foe$/.test(s))).toEqual([]); });
-  it('pale turquoise is puste', () => { expect(uses(/var\(--puste\)/).filter((s) => !/bubbles|price/.test(s))).toEqual([]); });
-  it('blue signs are the only thing in that blue', () => { expect(uses(/var\(--sign\)/).filter((s) => !/^\.(picto|round)$/.test(s))).toEqual([]); });
+  it('indigo and coral are the other side', () => { expect(uses(/var\(--foe/).filter((s) => !/\.foe$/.test(s))).toEqual([]); });
+  it('pale turquoise is puste', () => { expect(uses(/var\(--puste\)/).filter((s) => !/puste|price/.test(s))).toEqual([]); });
+  it('white boxes are news', () => { expect(uses(/var\(--news\)/).filter((s) => !/^\.(new|note)$/.test(s))).toEqual([]); });
 });

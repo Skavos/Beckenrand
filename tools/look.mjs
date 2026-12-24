@@ -1,12 +1,12 @@
 // Measures the look in a real browser: words, sizes, edges and gaps per page, and what stands out during a duel.
 // Needs a running dev server and Playwright: npx vite --port 5199 --strictPort --host 127.0.0.1 &  then
-// node tools/look.mjs [saved game as a file] [width] [height] [light|dark] [folder for pictures]
+// node tools/look.mjs [saved game as a file] [width] [height] [folder for pictures]
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const [file, w = '412', h = '892', scheme = 'light', out] = process.argv.slice(2);
+const [file, w = '412', h = '892', out] = process.argv.slice(2);
 const b = await chromium.launch();
-const c = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: true, isMobile: true, colorScheme: scheme, reducedMotion: 'reduce' });
+const c = await b.newContext({ viewport: { width: +w, height: +h }, hasTouch: true, isMobile: true, reducedMotion: 'reduce' });
 if (file) await c.addInitScript((t) => { if (!localStorage.getItem('beckenrand')) localStorage.setItem('beckenrand', t); }, readFileSync(file, 'utf8'));
 const p = await c.newPage();
 p.setDefaultTimeout(6000);
@@ -22,21 +22,21 @@ const scan = (name) => p.evaluate((name) => {
   const words = [];
   for (const e of main.querySelectorAll('*')) {
     if (!seen(e) || e.closest('i')) continue;
-    if (e.matches('.letters,.logo')) words.push(e.getAttribute('aria-label'));
+    if (e.matches('.big')) words.push(e.getAttribute('aria-label'));
     for (const n of e.childNodes) if (n.nodeType === 3) words.push(n.data);
   }
   const count = words.join(' ').split(/\s+/).filter((x) => /[a-zäöüß]/i.test(x)).length;
   const small = [...main.querySelectorAll('button,a,summary,textarea')].filter(seen).map((e) => [e.getAttribute('aria-label') || e.textContent.trim(), e.getBoundingClientRect()]).filter(([, r]) => r.width < 44 || r.height < 44).map(([t, r]) => `${t} ${Math.round(r.width)}x${Math.round(r.height)}`);
-  const wide = [...main.querySelectorAll('*')].filter((e) => seen(e) && !e.closest('svg') && (e.getBoundingClientRect().right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline' && e.clientWidth > 0 && !e.matches('.towel') && /^(BUTTON|P|H1|H2|SPAN)$/.test(e.tagName))).map((e) => `${e.className || e.tagName}: ${e.textContent.slice(0, 24)}`);
+  const wide = [...main.querySelectorAll('*')].filter((e) => seen(e) && !e.closest('svg') && (e.getBoundingClientRect().right > innerWidth + 1 || e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).display !== 'inline' && e.clientWidth > 0 && !e.matches('.lanes') && /^(BUTTON|P|H1|H2|SPAN)$/.test(e.tagName))).map((e) => `${e.className || e.tagName}: ${e.textContent.slice(0, 24)}`);
   // Alignment: blocks start at one edge. Proximity: gaps between groups against gaps inside them.
-  const blocks = [...main.children].filter((e) => seen(e) && !e.matches('.tip,.gap'));
-  const edges = [...new Set(blocks.map((e) => Math.round((e.firstElementChild && e.matches('section') ? e.firstElementChild : e).getBoundingClientRect().left)))];
+  const blocks = [...main.querySelectorAll(':scope > section > *, :scope > .lead, :scope > .rack, :scope > .lanes, .over > *, .under > *')].filter((e) => seen(e) && !e.matches('.end *'));
+  const edges = [...new Set(blocks.map((e) => Math.round(e.getBoundingClientRect().left)))];
   const gaps = (list) => list.slice(1).map((e, i) => Math.round(e.getBoundingClientRect().top - list[i].getBoundingClientRect().bottom)).filter((x) => x >= 0);
   const sections = [...main.querySelectorAll(':scope > section')].filter(seen);
-  const inside = sections.flatMap((s) => gaps([...(s.querySelector('.board') ?? s).children].filter(seen)));
+  const inside = sections.flatMap((s) => gaps([...s.children].filter(seen)));
   return { name, words: count, seconds: +(count / 3.3).toFixed(0), high: document.documentElement.scrollHeight, small, wide, edges, between: gaps(sections), inside: inside.length ? Math.max(...inside) : 0 };
 }, name);
-const shot = async (n) => { if (out) await p.screenshot({ path: `${out}/${w}-${scheme}-${n}.png`, fullPage: n !== 'duell' }); };
+const shot = async (n) => { if (out) await p.screenshot({ path: `${out}/${w}-${n}.png`, fullPage: n !== 'duell' }); };
 const say = (r) => console.log(`${r.name.padEnd(14)} ${String(r.words).padStart(3)} words, ${String(r.seconds).padStart(2)} s to read, ${r.high} px high, edges ${r.edges.join(' ')}, gaps between ${r.between.join(' ') || '-'} inside up to ${r.inside}${r.small.length ? `, TOO SMALL ${r.small.join(' | ')}` : ''}${r.wide.length ? `, TOO WIDE ${r.wide.join(' | ')}` : ''}`);
 say(await scan('Start')); await shot('start');
 for (const n of ['Team', 'Abzeichen', 'Fortschritt', 'Einstellungen']) {
@@ -58,8 +58,8 @@ let n = 0;
 for (let i = 0; i < 110 && n < 6; i++) {
   await p.clock.runFor(600);
   if (await p.locator('.tally').count()) break;
-  const k = await p.evaluate(() => [...document.querySelectorAll('.towel')].findIndex((x) => x.classList.contains('full')));
-  if (k >= 0 && i % 4 === 0) { await p.locator('.towel').nth(k).tap({ force: true }); await p.touchscreen.tap(+w * [0.2, 0.5, 0.8][(i / 4) % 3], +h * 0.5); }
+  const k = await p.evaluate(() => [...document.querySelectorAll('.hand .card')].findIndex((x) => x.classList.contains('full')));
+  if (k >= 0 && i % 4 === 0) { await p.locator('.hand .card').nth(k).tap({ force: true }); await p.touchscreen.tap(+w * [0.2, 0.5, 0.8][(i / 4) % 3], +h * 0.5); }
   const areas = await p.evaluate(() => {
     const d = window.app.duel, pool = window.app.pool; if (!d) return null;
     const box = (s) => [...document.querySelectorAll(s)].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()).map((r) => [r.x, r.y, r.width, r.height]);
@@ -69,15 +69,15 @@ for (let i = 0; i < 110 && n < 6; i++) {
     // Water with nothing on it.
     const q = pool.box, empty = [];
     for (let l = 0; l < 3; l++) for (let y = q.top + 50; y < q.bottom - 90; y += 40) { const r = [q.x + l * q.lane + 14, y, q.lane - 28, 40]; if (!all.some((t) => t[0] < r[0] + r[2] && t[0] + t[2] > r[0] && t[1] < r[1] + r[3] && t[1] + t[3] > r[1])) empty.push(r); }
-    return { 'foe close to my edge': foes.filter((o) => o.p < 45).map(toy).filter(Boolean), 'other foes': foes.filter((o) => o.p >= 45).map(toy).filter(Boolean), 'my toys': mine.map(toy).filter(Boolean), cards: box('.towel.full'), puste: box('.bubbles'), points: box('.score b'), clock: box('.clock'), pause: box('.duel .round'), 'empty water': empty };
+    return { 'foe close to my edge': foes.filter((o) => o.p < 45).map(toy).filter(Boolean), 'other foes': foes.filter((o) => o.p >= 45).map(toy).filter(Boolean), 'my toys': mine.map(toy).filter(Boolean), cards: box('.hand .card.full'), puste: box('.panel .puste'), 'puste of the other': box('.puste.foe'), points: box('.score > b'), clock: box('.clock'), pause: box('.duel .round'), 'empty water': empty };
   });
-  // News on the board comes and goes, this is about the rest.
+  // News comes and goes, this is about the rest.
   if (await p.locator('.note.on').count()) continue;
   if (!areas || !areas['foe close to my edge'].length || !areas['my toys'].length || !areas['other foes'].length) continue;
   n++;
   if (n === 1) await shot('duell');
   const png = (await p.screenshot()).toString('base64');
-  // The bright frame of the board counts into its corners. What the pause icon adds itself is the difference to a picture without it.
+  // What the pause icon adds itself is the difference to a picture without it.
   await p.addStyleTag({ content: '.duel .round .svg{visibility:var(--hide,visible)}' });
   await p.evaluate(() => document.body.style.setProperty('--hide', 'hidden'));
   const bare = (await p.screenshot()).toString('base64');

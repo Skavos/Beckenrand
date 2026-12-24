@@ -1,7 +1,7 @@
 // How strong is each exam with its fixed team on the scale of rating.ts? node tools/exams.ts [duels each] [only this id]
 // The result belongs into EXAMS in director.ts, otherwise "machbar" is not true.
 import { EXAMS } from '../src/core/director.ts';
-import { boostOf, mindOf, ratingOf } from '../src/core/rating.ts';
+import { LEAD, boostOf, mindOf, ratingOf } from '../src/core/rating.ts';
 import { rng, shuffle } from '../src/core/rng.ts';
 import { ORDER } from '../src/core/units.ts';
 import { many } from './many.ts';
@@ -16,5 +16,6 @@ const rows = await many(only.flatMap((e, tag) => Array.from({ length: N }, (_, n
 })));
 only.forEach((e, i) => {
   const x = rows.filter((y) => y.tag === i), w = 1 - x.reduce((a, y) => a + y.res, 0) / x.length, o = other(e.rating);
-  console.log(`${e.name.padEnd(16)} wins ${(100 * w).toFixed(0)} % against level ${o}, so ${Math.round(ratingOf(o) + 400 * Math.log10(w / (1 - w)))}, noted ${e.rating}`);
+  const wins = 400 * Math.log10(w / (1 - w)), points = x.reduce((a, y) => a + y.score[1] - y.score[0], 0) / x.length / LEAD;
+  console.log(`${e.name.padEnd(16)} wins ${(100 * w).toFixed(0)} % against level ${o}: by wins ${Math.round(ratingOf(o) + wins)}, by points ${Math.round(ratingOf(o) + points)}, so ${Math.round((2 * ratingOf(o) + wins + points) / 10) * 5}, noted ${e.rating}`);
 });

@@ -46,14 +46,17 @@ async function load(name: string): Promise<ArrayBuffer> {
   return r.arrayBuffer();
 }
 
+let ready: Promise<ArrayBuffer[]> | null = null;
+/** Fetches the first song before anybody touches the screen. From then on every touch is enough to hear it at once. */
+export function tune(): void { const name = LIST[turn]!; ready ??= load(name).then((b) => { const parts = split(b); loaded ??= { name, parts }; return parts; }); ready.catch(() => { ready = null; }); }
+
 async function feed(): Promise<void> {
   if (!on || busy || !ac || !out || ac.state !== 'running' || ac.currentTime < wait || at > ac.currentTime + 9) return;
   busy = true;
   const name = LIST[turn]!;
   try {
-    if (loaded?.name !== name) {
-      loaded = { name, parts: split(await load(name)) };
-    }
+    if (loaded?.name !== name && ready) await ready.catch(() => null);
+    if (loaded?.name !== name) loaded = { name, parts: split(await load(name)) };
     const { parts } = loaded;
     const buffer = await ac.decodeAudioData(parts[piece]!.slice(0));
     if (!on) return;
@@ -81,7 +84,7 @@ async function feed(): Promise<void> {
 function level(quick = false): void {
   if (!ac || !out || !lid) return;
   const [gain, cut] = MOOD[mood], t = ac.currentTime;
-  out.gain.setTargetAtTime(on ? gain : 0, t, quick ? 0.1 : 0.7);
+  out.gain.setTargetAtTime(on ? gain : 0, t, quick || !playing.length ? 0.1 : 0.7);
   lid.frequency.setTargetAtTime(cut, t, 0.5);
 }
 export function setMood(m: Mood): void { mood = m; level(); }
@@ -95,7 +98,7 @@ export function setMusic(want: boolean, context: AudioContext | null): void {
     out = ac.createGain();
     out.gain.value = 0;
     lid.connect(out).connect(ac.destination);
-    setInterval(() => void feed(), 1000);
+    setInterval(() => void feed(), 500);
   }
   if (want === on) { if (want) void feed(); return; }
   on = want;
