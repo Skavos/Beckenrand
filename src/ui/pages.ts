@@ -122,10 +122,10 @@ function gauge(s: Save, today: string): DocumentFragment {
     if (!clash) seen.push(yy);
     return `<path d="M${L} ${yy} H${W}" stroke="var(--line)" stroke-opacity=".5" stroke-width="1" stroke-dasharray="3 5"/>${clash ? '' : `<text x="${W}" y="${yy - 5}" ${text} fill="var(--soft)" text-anchor="end">${m.name}</text>`}`;
   }).join('');
-  // The number stands right of the last day, where no line can be, and gives way to the name of a badge.
-  const near = seen.find((q) => Math.abs(q - 10 - last[1]) < 19);
-  const ny = near === undefined ? last[1] : near + 14;
-  const pic = svg(`<svg viewBox="0 0 ${W} ${H}" role="img">${pts.length > 1 ? `<path d="${line}L${last[0]} ${H - B}L${pts[0]![0]} ${H - B}Z" fill="var(--field)"/>` : ''}${grid}<path d="M${L} ${H - B} H${W}" stroke="var(--line)" stroke-width="1.5"/>${pts.length > 1 ? `<path class="draw" pathLength="1" d="${line}" fill="none" stroke="var(--me)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<circle cx="${last[0]}" cy="${last[1]}" r="6" fill="var(--me)" stroke="#0a2c49" stroke-width="2.5"/><text x="${last[0] + 13}" y="${ny + 9}" font-family="Sofia Board, sans-serif" font-weight="900" font-size="25" fill="var(--me)">${days.at(-1)!.r}</text><g class="cross"></g><text x="${L}" y="${H - 6}" ${text} fill="var(--soft)">${dateText(first)}</text>${days.length > 1 ? `<text x="${W - R}" y="${H - 6}" ${text} fill="var(--soft)" text-anchor="end">${dateText(days.at(-1)!.d)}</text>` : ''}</svg>`);
+  // The number stands right of the last day, where no line can be. If the name of a badge is there, it moves to the side the line does not come from.
+  const taken = pts.length > 1 && seen.some((q) => Math.abs(q - 11 - last[1]) < 19), rising = pts.length > 1 && pts.at(-2)![1] >= last[1];
+  const place = taken ? `x="${last[0] - 9}" y="${last[1] + (rising ? -11 : 27)}" text-anchor="end"` : `x="${last[0] + 13}" y="${last[1] + 9}"`;
+  const pic = svg(`<svg viewBox="0 0 ${W} ${H}" role="img">${pts.length > 1 ? `<path d="${line}L${last[0]} ${H - B}L${pts[0]![0]} ${H - B}Z" fill="var(--field)"/>` : ''}${grid}<path d="M${L} ${H - B} H${W}" stroke="var(--line)" stroke-width="1.5"/>${pts.length > 1 ? `<path class="draw" pathLength="1" d="${line}" fill="none" stroke="var(--me)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : ''}<circle cx="${last[0]}" cy="${last[1]}" r="6" fill="var(--me)" stroke="#0a2c49" stroke-width="2.5"/><text ${place} paint-order="stroke" stroke="${taken && !rising ? 'var(--field)' : 'var(--deep)'}" stroke-width="5" font-family="Sofia Board, sans-serif" font-weight="900" font-size="25" fill="var(--me)">${days.at(-1)!.r}</text><g class="cross"></g><text x="${L}" y="${H - 6}" ${text} fill="var(--soft)">${dateText(first)}</text>${days.length > 1 ? `<text x="${W - R}" y="${H - 6}" ${text} fill="var(--soft)" text-anchor="end">${dateText(days.at(-1)!.d)}</text>` : ''}</svg>`);
   pic.removeAttribute('aria-hidden');
   pic.style.display = 'block';
   pic.firstElementChild!.setAttribute('aria-label', `Deine Stärke von ${days[0]!.r} auf ${days.at(-1)!.r}`);
@@ -159,9 +159,9 @@ function fend(s: Save, name: string, rating: number, today: string): DocumentFra
   box.append(
     h('p', { class: 'soft', style: 'margin-bottom:12px' }, `Geschätzt für den Gegner beim Abzeichen ${name}.${then ? ` Der Strich ist der Stand vom ${dateText(old!.d)}.` : ''}`),
     h('div', { class: 'fend' }, kinds.map((k) => {
-      const p = defend(s.skills, k, rating).p;
+      const p = defend(s.skills, k, rating).p, tenth = Math.min(p < 0.98 ? 9 : 10, Math.round(p * 10)); // "10 von 10" would mean always.
       const q = then ? defend(then, k, rating).p : null;
-      return h('div', {}, picture(k, 1, 40), h('div', {}, h('span', { class: 'name' }, UNITS[k].name), h('div', { class: 'bar' }, h('b', { style: `width:${(p * 100).toFixed(1)}%;--from:${((q ?? 0) * 100).toFixed(1)}%` }), q === null ? null : h('i', { style: `left:calc(${(q * 100).toFixed(1)}% - 1.5px)` }))), h('span', { class: 'val' }, `${Math.round(p * 10)} von 10`));
+      return h('div', {}, picture(k, 1, 40), h('div', {}, h('span', { class: 'name' }, UNITS[k].name), h('div', { class: 'bar' }, h('b', { style: `width:${(p * 100).toFixed(1)}%;--from:${((q ?? 0) * 100).toFixed(1)}%` }), q === null ? null : h('i', { style: `left:calc(${(q * 100).toFixed(1)}% - 1.5px)` }))), h('span', { class: 'val' }, `${tenth} von 10`));
     })));
   return box;
 }
