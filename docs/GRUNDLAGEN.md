@@ -81,18 +81,6 @@ Alles hier ist gerechnet, mit Computerspielern und erfundenen Leuten. Es zeigt, 
 | Bronze | nach 55 bis 97 Duellen, „Lernt kaum“ nicht |
 | Nach 35 Tagen Pause | 61 % Siege in den nächsten zwölf Duellen |
 
-Dabei gefunden und behoben:
-- Wer selten spielt, bekam nie ein Abzeichen vorgeschlagen, weil seine Stärke immer als unsicher galt.
-- Der Zitterrochen gewann 60 %, sein Strom trifft Weitere jetzt nur noch halb.
-- Die Frühschwimmerin sparte bei schwachen Stufen kaum sichtbar, obwohl es dransteht. Jetzt stimmt es.
-- „Ist jetzt machbar“ kam zu früh. Seitdem ist jedes Abzeichen mit genau seinem Team gemessen.
-
 Knapp auf einen Punkt geht nur etwa jedes siebte Duell aus. Das bleibt so: Ein enges Ergebnis ließe sich nur erzwingen, und gestellt wird hier nichts.
 
-## Geprüft und verworfen
-- Rhythmusspiel: Android gibt Ton zu spät aus.
-- NCS-Musik: braucht in Spielen eine Lizenz.
-- Feste Listen „gut gegen, schlecht gegen“: stimmten zum Teil nicht, werden jetzt ausgerechnet.
-- „Krake, stark hinter anderen“: über 900 Paarungen kein Vorteil, der Satz ist raus.
-- Eine Tabelle, wer wen schlägt, zum Nachschlagen: Man soll es sehen. Wo man nachschlagen müsste, ist die Paarung falsch.
-- Ruhiger Beckenrand mit Handtüchern und Holzbuchstaben: sah hübsch aus, aber alles in einer Farbe, und die Figuren gingen unter.
+Was verworfen wurde und welche Fehler es gab, steht in [`ENTSCHEIDUNGEN.md`](ENTSCHEIDUNGEN.md).
