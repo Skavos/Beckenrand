@@ -1,6 +1,6 @@
 import { GUESS, SURE, boostOf, levelOf, mindOf } from '../core/rating.ts';
 import { examRival, finish, nextRival, pastSelf, rematch, shadowRival, teamWith, type Exam, type Rival } from '../core/director.ts';
-import { scoreAt, type Verdict } from '../core/review.ts';
+import { compare, scoreAt, type Verdict } from '../core/review.ts';
 import { rng, type Rng } from '../core/rng.ts';
 import { KEY, dayOf, fresh, read, type Ease, type Save } from '../core/save.ts';
 import { LENGTH, result as verdict, start, type State } from '../core/sim.ts';
@@ -196,12 +196,12 @@ export class App {
     const { save, change } = finish({ ...this.save, seenHelp: true, taught }, rival, { res: verdict(s), score: s.score, waves: w, samples: end.watcher.samples }, new Date(), this.r);
     this.store(save);
     if (rival.mode === 'duell') this.rival = nextRival(save, this.r, rival.face);
-    this.told({ rival, change, score: s.score, res: verdict(s), waves: w, late: s.t > LENGTH + 0.2, course: end.diary.course, back, tried: null });
+    this.told({ rival, change, score: s.score, res: verdict(s), waves: w, late: s.t > LENGTH + 0.2, course: end.diary.course, stood: end.diary.stood, back, tried: null });
   }
   private replayed(end: DuelEnd, t: Told, of: Verdict): void {
     if (!end.quit) {
       const was = scoreAt(t.course, of.s.t), then = scoreAt(t.course, of.s.t + of.span), now = end.state.score;
-      t.tried = { of, now: [now[0] - was[0], now[1] - was[1]], then: [then[0] - was[0], then[1] - was[1]] };
+      t.tried = { of, now: [now[0] - was[0], now[1] - was[1]], then: [then[0] - was[0], then[1] - was[1]], how: compare(end.diary.stood, t.stood, of.s.t, of.span) };
     }
     this.told(t);
   }

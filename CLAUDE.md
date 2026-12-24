@@ -26,6 +26,7 @@ Spricht etwas dagegen: erst kurz und ehrlich sagen und eine Empfehlung geben, da
 - Ein bisschen Glück: ab dem dritten Duell treibt manchmal etwas ins Becken, das beide rechtzeitig sehen.
 - Rückmeldung sofort, klar und wahr, **aber nicht aufdringlich**: Ringe um passende Gegner nur, bis man das Paar kennt, „Aufgehalten“ klein und kurz.
 - **Rückblick langfristig** (auf Wunsch): Er sucht die Entscheidung, bei der es kippte, nicht den letzten Fehler, zählt auch Warten und Kommenlassen und nennt höchstens eine schlechte und eine gute Stelle.
+- **Vorteil statt nur Punkte** (auf Wunsch, `edge.ts`): Punkte, dazu Tiere im Becken (Preis mal übriges Leben) und Puste. Was sie wert sind, ist gemessen (`tools/edge.ts`), nicht geschätzt, und sinkt in den letzten 25 Sekunden auf null. Nach „Ab hier nochmal“ steht beides nebeneinander, auch wenn der Vorteil später wieder verloren ging. Bei Unentschieden steht dabei, wer am Ende den Vorteil hatte. Wer gewinnt, entscheiden weiter nur Punkte.
 - **Stärke und Preis muss man sehen** (auf Wunsch): Das größere Tier ist teurer und hält das kleinere auf. Ausnahmen nur, wo man sie erwartet, und sie stehen beim Tier: Schwertfisch lässt den Kugelfisch platzen (`PREY`, `SCALE`, `claims.test.ts`).
 - **Ausgeglichen** (auf Wunsch): In `balance` gewinnt jedes Tier zwischen 43 und 57 %.
 - Das Ende muss man kommen sehen (auf Wunsch): Uhr als Ring, die letzten zehn Sekunden groß, danach der Grund.

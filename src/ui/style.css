@@ -173,6 +173,9 @@ article h3 { display: grid; grid-template-columns: 16px 1fr; align-items: baseli
 article h3 i { transform: translateY(2px); width: 16px; height: 16px; border: 3px solid #fff; border-radius: 50%; background: var(--deep); flex: none; }
 article.good h3 i { background: #fff; }
 article h3 small { display: block; margin-top: 3px; font-size: var(--f-small); font-weight: 600; color: var(--soft); }
+.again { margin-bottom: 18px; } .again .lines { display: block; margin: 14px 0 6px; } .again .lines svg { height: auto; overflow: visible; }
+.again table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-variant-numeric: tabular-nums; } .again th { text-align: left; font-weight: 600; } .again td, .again thead th + th { text-align: right; width: 27%; } .again thead th { font-size: var(--f-small); color: var(--soft); } .again tbody th { padding: 5px 0; border-top: 1px solid var(--line-deep); }
+.scene + .soft, article + .soft { margin-top: 18px; }
 .scene { display: grid; grid-template-columns: 116px 1fr; gap: 15px; align-items: start; }
 .scene canvas { display: block; }
 .scene p { line-height: 1.34; margin-bottom: 12px; }

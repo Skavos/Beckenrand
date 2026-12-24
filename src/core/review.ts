@@ -1,4 +1,5 @@
 import { Pilot, Thought, WAIT, type Mind, type Move } from './brain.ts';
+import { edge, swimming, type Edge } from './edge.ts';
 import { rng } from './rng.ts';
 import { HAND, LENGTH, canPlay, clone, play, step, type Side, type State } from './sim.ts';
 import { mindOf } from './rating.ts';
@@ -18,7 +19,7 @@ export interface Verdict {
   kind: 'better' | 'good';
   s: State; did: Move; other: Move;
   didKind: Kind | null; otherKind: Kind | null;
-  /** Points on average between the two, always positive. */
+  /** How much better the one was than the other on average, always positive. In points, with what still swims and the puste that is left. */
   gain: number;
   /** Seconds that were followed. */
   span: number;
@@ -28,12 +29,13 @@ export interface Verdict {
   let: { k: Kind; lane: number } | null;
 }
 
-const lead = (s: State): number => s.score[0] - s.score[1];
+/** At the end only points count, before that also what they are about to come from. */
+const stand = (s: State): number => (s.over || s.t >= LENGTH ? s.score[0] - s.score[1] : edge(s).all);
 export const same = (a: Move, b: Move): boolean => a.slot === b.slot && (a.slot < 0 || a.lane === b.lane);
 
-/** Plays on from a decision and returns the points won or lost until then. */
+/** Plays on from a decision and returns how much better or worse one stands then. */
 export function follow(d: State, m: Move, me: Mind, foe: Mind, seed: number): number {
-  const s = clone(d), r = rng(seed), from = lead(s), end = d.t + FOLLOW;
+  const s = clone(d), r = rng(seed), from = stand(s), end = d.t + FOLLOW;
   s.finds = s.finds.filter((f) => f.t <= s.t);
   if (m.slot >= 0) play(s, 0, m.slot, m.lane);
   // Doing nothing means doing nothing for a moment, not for good.
@@ -43,7 +45,7 @@ export function follow(d: State, m: Move, me: Mind, foe: Mind, seed: number): nu
     step(s, 0.1);
     for (const p of [a, b]) { const q = p.tick(s); if (q) play(s, p.side, q.slot, q.lane); }
   }
-  return lead(s) - from;
+  return stand(s) - from;
 }
 
 /** For playing on, one look per idea is enough. That makes it four times as fast. */
@@ -120,11 +122,23 @@ export function* review(list: Decision[], level: number, foe: Mind): Generator<v
   return out;
 }
 
+export interface Stood extends Edge { t: number; swim: [number, number]; breath: [number, number] }
+/** How practising a moment compares with the duel. `at` is the second in which the difference was greatest. */
+export interface Compared { now: Stood[]; then: Stood[]; end: number; best: number; at: number }
+export function compare(now: readonly Stood[], then: readonly Stood[], from: number, span: number): Compared | null {
+  const cut = (x: readonly Stood[]): Stood[] => x.filter((q) => q.t >= Math.floor(from) && q.t <= from + span + 0.5), a = cut(now), b = cut(then), n = Math.min(a.length, b.length);
+  if (n < 5) return null;
+  const gap = Array.from({ length: n }, (_, i) => a[i]!.all - b[i]!.all), best = Math.max(...gap);
+  return { now: a.slice(0, n), then: b.slice(0, n), end: gap.at(-1)!, best, at: Math.round(a[gap.indexOf(best)]!.t - from) };
+}
+
 /** Collects the decisions of one side while a duel runs. */
 export class Diary {
   readonly list: Decision[] = [];
   /** Score after every change, for the course of the duel. */
   readonly course: { t: number; score: [number, number] }[] = [{ t: 0, score: [0, 0] }];
+  /** How one really stood, second by second. */
+  readonly stood: Stood[] = [];
   private open: { s: State; until: number } | null = null;
   private readonly side: Side = 0;
 
@@ -136,6 +150,7 @@ export class Diary {
   tick(s: State): void {
     // Seeing something come and letting it come is a decision too.
     if (this.open && s.t >= this.open.until) { this.list.push({ s: this.open.s, did: WAIT }); this.open = null; }
+    if (!s.over && s.t >= (this.stood.at(-1)?.t ?? -1) + 1) this.stood.push({ t: Math.floor(s.t + 1e-6), ...edge(s), swim: [swimming(s, 0), swimming(s, 1)], breath: [Math.floor(s.puste[0]), Math.floor(s.puste[1])] });
     const last = this.course.at(-1)!;
     if (last.score[0] !== s.score[0] || last.score[1] !== s.score[1]) this.course.push({ t: s.t, score: [s.score[0], s.score[1]] });
   }

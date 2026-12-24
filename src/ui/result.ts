@@ -1,6 +1,6 @@
 import { GUESS, SURE } from '../core/rating.ts';
 import { EXAMS, LOOKS, within, type Change, type Rival } from '../core/director.ts';
-import { scoreAt, type Diary, type Review, type Verdict } from '../core/review.ts';
+import { scoreAt, type Compared, type Diary, type Review, type Verdict } from '../core/review.ts';
 import { ENDSPURT, LANES, LENGTH } from '../core/sim.ts';
 import type { Wave } from '../core/skills.ts';
 import { UNITS, type Kind } from '../core/units.ts';
@@ -10,17 +10,18 @@ import { digits, go, head, plate, title } from './bits.ts';
 import { h, run, svg } from './dom.ts';
 import { buzz, sound } from './sound.ts';
 import { SCALE, picture, sprite } from './toys.ts';
-import { tell } from './words.ts';
+import { compared, tell, VORTEIL } from './words.ts';
 
 export interface Told {
   rival: Rival; change: Change; score: [number, number]; res: number; waves: Wave[];
   /** Went into the extra time. */
   late: boolean;
   course: Diary['course'];
+  stood: Diary['stood'];
   /** The look back at the whole duel, still being worked out for a moment. */
   back: Review | Promise<Review>;
   /** How practising that moment went: points of both, this time and in the duel. */
-  tried: { now: [number, number]; then: [number, number]; of: Verdict } | null;
+  tried: { now: [number, number]; then: [number, number]; of: Verdict; how: Compared | null } | null;
 }
 
 export function result(app: App, t: Told): HTMLElement {
@@ -44,7 +45,7 @@ export function result(app: App, t: Told): HTMLElement {
         // On the same sides as during the duel.
         h('span', {}, digits(t.score[1], 92), h('small', {}, rival.name.replace(/^(Der|Die|Dein) /, ''))),
         h('span', {}, digits(t.score[0], 92), h('small', {}, 'Du'))),
-      why ? h('p', {}, why) : null),
+      why ? h('p', {}, why) : null, even(t)),
     rival.mode === 'schatten' ? null : h('section', { class: 'power' },
       h('p', {}, app.save.rating.sd > GUESS ? 'Deine Stärke zeigt sich in den nächsten Duellen.' : app.save.rating.sd > SURE ? ['Deine Stärke ', h('b', {}, `etwa ${Math.round(now / 10) * 10}`)] : ['Deine Stärke ', t.tried ? h('b', { class: 'num' }, String(now)) : run(was, now), now === was ? '' : h('span', { class: 'soft' }, ` ${Math.abs(now - was)} ${now > was ? 'mehr' : 'weniger'}`)]),
       ready ? h('p', { class: 'new' }, `Das Abzeichen ${ready.name} ist jetzt machbar.`) : null),
@@ -54,6 +55,14 @@ export function result(app: App, t: Told): HTMLElement {
     h('div', { class: 'end' },
       rival.mode === 'duell' && t.res < 1 ? plate('Revanche', () => app.revenge(rival)) : null,
       go(rival.mode === 'duell' ? 'Nächster Gegner' : rival.mode === 'pruefung' ? 'Zu den Abzeichen' : 'Zum Fortschritt', () => app.leaveResult(t))));
+}
+
+/** A tie is not always even: whoever has more left was closer to winning. */
+function even(t: Told): HTMLElement | null {
+  const x = t.stood.at(-1);
+  if (t.res !== 0.5 || !x || t.tried) return null;
+  const d = x.pool + x.puste, two = (v: readonly [number, number]): string => `du ${Math.round(v[0])}, der Gegner ${Math.round(v[1])}`;
+  return h('p', {}, `${d >= 1 ? 'Du hattest am Ende den Vorteil' : d <= -1 ? 'Der Gegner hatte am Ende den Vorteil' : 'Auch sonst war es ausgeglichen'}. Tiere im Becken: ${two(x.swim)}. Puste: ${two(x.breath)}.`);
 }
 
 function found(app: App, f: NonNullable<Change['find']>): HTMLElement {
@@ -74,17 +83,34 @@ function lookBack(app: App, t: Told, r: Review): Node[] {
   const at = (v: Verdict): string => { const [me, foe] = scoreAt(t.course, v.s.t); const d = Math.abs(me - foe); return `Sekunde ${Math.round(v.s.t)}, ${d ? `du ${d === 1 ? 'einen Punkt' : `${d} Punkte`} ${me > foe ? 'vorn' : 'zurück'}` : 'gleich viele Punkte'}`; };
   const part = (v: Verdict, name: string): HTMLElement => h('article', { class: v.kind },
     h('h3', {}, h('i', { 'aria-hidden': 'true' }), h('span', {}, name, h('small', {}, at(v)))),
-    h('div', { class: 'scene' }, snapshot(v, app.save.wear), h('div', {}, h('p', {}, tell(v)), v.kind === 'better' ? tried(t, v) : null, v.kind === 'better' ? plate('Ab hier nochmal', () => app.play(t.rival, app.save.team, t, v)) : null)));
+    v.kind === 'better' ? tried(t, v) : null,
+    h('div', { class: 'scene' }, snapshot(v, app.save.wear), h('div', {}, h('p', {}, tell(v)), v.kind === 'better' ? plate('Ab hier nochmal', () => app.play(t.rival, app.save.team, t, v)) : null)));
   // What to do better comes first, that is what helps. What went well stands beside it.
   if (r.better) out.push(part(r.better, 'Hier war mehr drin'));
   if (r.good) out.push(part(r.good, 'Gut entschieden'));
+  if (r.better || r.good) out.push(h('p', { class: 'soft' }, VORTEIL));
   if (!r.better && !r.good) out.push(h('p', {}, 'Kein einzelner anderer Zug hätte viel geändert.'));
   return out;
 }
 function tried(t: Told, v: Verdict): HTMLElement | null {
   if (!t.tried) return null;
-  const { now, then } = t.tried;
-  return h('p', { role: 'status', class: 'new' }, `Punkte in ${Math.round(v.span)} Sekunden: Diesmal du ${now[0]}, der Gegner ${now[1]}. Im Duell du ${then[0]}, der Gegner ${then[1]}.`);
+  const { now, then, how } = t.tried;
+  if (!how) return h('p', { role: 'status', class: 'new' }, `Punkte in ${Math.round(v.span)} Sekunden: Diesmal du ${now[0]}, der Gegner ${now[1]}. Im Duell du ${then[0]}, der Gegner ${then[1]}.`);
+  const a = how.now.at(-1)!, b = how.then.at(-1)!, two = (x: readonly [number, number]): string => `${Math.round(x[0])} zu ${Math.round(x[1])}`;
+  const row = (name: string, x: string, y: string): HTMLElement => h('tr', {}, h('th', { scope: 'row' }, name), h('td', {}, x), h('td', {}, y));
+  return h('div', { class: 'again' }, h('p', { role: 'status', class: 'new' }, compared(how)), lines(how),
+    h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Du zu Gegner'), h('th', { scope: 'col' }, 'Diesmal'), h('th', { scope: 'col' }, 'Im Duell'))), h('tbody', {}, row('Punkte seitdem', two(now), two(then)), row('Tiere im Becken', two(a.swim), two(b.swim)), row('Puste', two(a.breath), two(b.breath)))),
+    h('p', { class: 'soft' }, 'Tiere zählen mit ihrem Preis. Haben sie halb so viel Leben, zählen sie halb.'));
+}
+/** How one stood both times, second by second. Where the lines part, the other decision made the difference. */
+function lines(c: Compared): HTMLElement {
+  const W = 340, H = 96, n = c.now.length - 1, all = [...c.now, ...c.then].map((x) => x.all), top = Math.max(...all, c.now[0]!.all + 1), low = Math.min(...all, c.now[0]!.all - 1);
+  const x = (i: number): number => (i / n) * (W - 74), y = (v: number): number => 8 + ((top - v) / (top - low)) * (H - 16), path = (l: Compared['now']): string => l.map((q, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(q.all).toFixed(1)}`).join('');
+  const p = y(c.now.at(-1)!.all), q = y(c.then.at(-1)!.all), apart = Math.max(0, 17 - Math.abs(p - q)) / 2 * (p <= q ? -1 : 1), keep = (v: number): number => Math.max(12, Math.min(H - 2, v + 5));
+  const text = 'font-family="Sofia Board, sans-serif" font-size="16" font-weight="700"';
+  const el = svg(`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Vorteil in ${n} Sekunden. ${compared(c)}"><path d="${path(c.then)}" fill="none" stroke="var(--soft)" stroke-width="3" stroke-linejoin="round"/><path d="${path(c.now)}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><text x="${W - 66}" y="${keep(p + apart)}" ${text} fill="#fff">Diesmal</text><text x="${W - 66}" y="${keep(q - apart)}" ${text} fill="var(--soft)">Im Duell</text></svg>`, 'lines');
+  el.removeAttribute('aria-hidden');
+  return el;
 }
 
 /** The lead over the ninety seconds: above the line I was ahead, below it the opponent. */

@@ -51,6 +51,8 @@ Meine Tiere sind heller als das Wasser, die vom Gegner dunkler. So lassen sie si
 | Abzeichen | die festen Aufgaben beim Schwimmlehrer | Prüfung |
 | Schatten | das eigene Ich von früher | |
 | Rückblick | was im Duell den Ausschlag gab | Analyse, Lektion |
+| Vorteil | Punkte, dazu was Tiere im Becken und Puste noch wert sind | Führung, Bilanz |
+| Diesmal, Im Duell | der neue Versuch ab der Stelle und das, was vorher war | jetzt, damals |
 | Muster | Aussehen eines Tiers | Skin |
 | Spielstand | alles Gespeicherte | Sicherung |
 

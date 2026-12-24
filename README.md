@@ -45,6 +45,7 @@ Messwerkzeuge in `tools/`, alle mit `node tools/<name>.ts`:
 | `look.mjs` | Wörter, Größen und Abstände je Seite, und was im Duell ins Auge fällt |
 | `shadow` | Spielt der Schatten so gut wie sein Vorbild? |
 | `entry` | Wie schnell findet jemand Neues passende Gegner? |
+| `edge` | Was sind Tiere im Becken und Puste in Punkten wert? Ergebnis gehört in `edge.ts`. |
 | `skills` | Stimmt „7 von 10“ auf der Seite Fortschritt? |
 | `habits` | Kommt man mit sturen Tricks durch, und welche Fähigkeit bringt am meisten? |
 
